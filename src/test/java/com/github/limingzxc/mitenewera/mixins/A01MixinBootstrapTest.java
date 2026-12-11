@@ -1,0 +1,129 @@
+package com.github.limingzxc.mitenewera.mixins;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import org.junit.Test;
+
+import com.gtnewhorizon.gtnhmixins.builders.AbstractBuilder;
+
+/** JVM checks for the loader contract; real client/server startup remains an integration check. */
+public class A01MixinBootstrapTest {
+
+    @Test
+    public void diagnosticsAreDeduplicatedAndSnapshotIsSafe() {
+        A01MixinDiagnostics.clearForTest();
+        A01MixinDiagnostics.record("server-run-head");
+        A01MixinDiagnostics.record("server-run-head");
+        A01MixinDiagnostics.record("client-startGame-head");
+
+        assertEquals(
+            2,
+            A01MixinDiagnostics.observations()
+                .size());
+        assertTrue(
+            A01MixinDiagnostics.observations()
+                .contains("server-run-head"));
+        assertTrue(
+            A01MixinDiagnostics.observations()
+                .contains("client-startGame-head"));
+    }
+
+    @Test
+    public void sideConfigsDeclareTheSameRefmapAndExplicitPackages() throws IOException {
+        String early = resource("mixins.mitenewera.early.json");
+        String late = resource("mixins.mitenewera.late.json");
+        assertTrue(early.contains("\"package\": \"com.github.limingzxc.mitenewera.mixins\""));
+        assertTrue(late.contains("\"package\": \"com.github.limingzxc.mitenewera.mixins\""));
+        assertTrue(early.contains("mixins.mitenewera.refmap.json"));
+        assertTrue(late.contains("mixins.mitenewera.refmap.json"));
+    }
+
+    @Test
+    public void loadersExposeEarlyAndLateConfigNames() {
+        assertEquals("mixins.mitenewera.early.json", new EarlyMixinsLoader().getMixinConfig());
+        assertEquals("mixins.mitenewera.late.json", new LateMixinsLoader().getMixinConfig());
+        assertEquals(
+            "mixins.mitenewera.early.json",
+            new com.github.limingzxc.mitenewera.core.EarlyMixinsLoader().getMixinConfig());
+    }
+
+    @Test
+    public void startupProbesAreExplicitlySeparatedBySideAndPhase() throws ReflectiveOperationException {
+        AbstractBuilder server = Mixins.A01_SERVER_STARTUP_PROBE.getBuilder();
+        AbstractBuilder client = Mixins.A01_CLIENT_STARTUP_PROBE.getBuilder();
+
+        assertEquals("EARLY", readField(server, "phase").toString());
+        assertEquals("EARLY", readField(client, "phase").toString());
+        assertEquals("server.MixinMinecraftServer_A01StartupProbe", onlyEntry(readList(server, "serverClasses")));
+        assertTrue(readList(server, "clientClasses").isEmpty());
+        assertEquals("client.MixinMinecraft_A01StartupProbe", onlyEntry(readList(client, "clientClasses")));
+        assertTrue(readList(client, "serverClasses").isEmpty());
+    }
+
+    @Test
+    public void criticalTargetMethodsArePresentInGeneratedRefmap() throws IOException {
+        String refmap = resource("mixins.mitenewera.refmap.json");
+        assertTrue(refmap.contains("MinecraftServer;run()V"));
+        assertTrue(refmap.contains("Minecraft;func_71384_a()V"));
+    }
+
+    @Test
+    public void requiredMixinsDeclareExactlyOneInjectionPerTarget() throws ReflectiveOperationException {
+        org.spongepowered.asm.mixin.injection.Inject serverInject = com.github.limingzxc.mitenewera.mixins.server.MixinMinecraftServer_A01StartupProbe.class
+            .getDeclaredMethod(
+                "mitenewera$a01ServerStartup",
+                org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class)
+            .getAnnotation(org.spongepowered.asm.mixin.injection.Inject.class);
+        org.spongepowered.asm.mixin.injection.Inject clientInject = com.github.limingzxc.mitenewera.mixins.client.MixinMinecraft_A01StartupProbe.class
+            .getDeclaredMethod(
+                "mitenewera$a01ClientStartup",
+                org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class)
+            .getAnnotation(org.spongepowered.asm.mixin.injection.Inject.class);
+        org.spongepowered.asm.mixin.injection.Redirect transportRedirect = com.github.limingzxc.mitenewera.mixins.network.MixinPacketBuffer_MarkedStackTransportAux.class
+            .getDeclaredMethod("mitenewera$encodeMarkedAuxiliaryData", net.minecraft.item.ItemStack.class)
+            .getAnnotation(org.spongepowered.asm.mixin.injection.Redirect.class);
+
+        assertEquals(1, serverInject.require());
+        assertEquals(1, clientInject.require());
+        assertEquals(1, transportRedirect.require());
+    }
+
+    private static String resource(String name) throws IOException {
+        try (InputStream stream = A01MixinBootstrapTest.class.getClassLoader()
+            .getResourceAsStream(name)) {
+            if (stream == null) throw new AssertionError("Missing resource " + name);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] buffer = new byte[256];
+            int count;
+            while ((count = stream.read(buffer)) >= 0) {
+                bytes.write(buffer, 0, count);
+            }
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static Object readField(AbstractBuilder builder, String name) throws ReflectiveOperationException {
+        Field field = AbstractBuilder.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(builder);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> readList(AbstractBuilder builder, String name) throws ReflectiveOperationException {
+        Object value = readField(builder, name);
+        return value == null ? java.util.Collections.<String>emptyList() : (List<String>) value;
+    }
+
+    private static String onlyEntry(List<String> entries) {
+        assertEquals(1, entries.size());
+        return entries.get(0);
+    }
+}

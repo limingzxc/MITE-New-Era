@@ -41,6 +41,15 @@ jobs:
       - name: Initialize workspace and build
         run: ./gradlew --no-daemon --console=plain setupCIWorkspace build
 
+      - name: Upload JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mitenewera-test-reports
+          path: build/test-results/test/*.xml
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Upload mod artifacts
         uses: actions/upload-artifact@v4
         with:
