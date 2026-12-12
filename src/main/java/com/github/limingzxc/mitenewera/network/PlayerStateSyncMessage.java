@@ -10,22 +10,40 @@ import io.netty.buffer.ByteBuf;
 public final class PlayerStateSyncMessage implements IMessage {
 
     private NBTTagCompound state;
+    private int entityId;
+    private int dimension;
 
     public PlayerStateSyncMessage() {}
 
-    public PlayerStateSyncMessage(NBTTagCompound state) {
+    public PlayerStateSyncMessage(int entityId, int dimension, NBTTagCompound state) {
+        if (state == null) throw new IllegalArgumentException("A snapshot must contain player state");
+        this.entityId = entityId;
+        this.dimension = dimension;
         this.state = (NBTTagCompound) state.copy();
     }
 
     @Override
     public void fromBytes(ByteBuf buffer) {
-        state = ByteBufUtils.readTag(buffer);
-        if (state == null) state = new NBTTagCompound();
+        int decodedEntityId = buffer.readInt();
+        int decodedDimension = buffer.readInt();
+        NBTTagCompound decodedState = ByteBufUtils.readTag(buffer);
+        if (decodedState == null) throw new IllegalArgumentException("A snapshot must contain player state");
+        if (buffer.isReadable()) throw new IllegalArgumentException("Unexpected trailing snapshot payload");
+        entityId = decodedEntityId;
+        dimension = decodedDimension;
+        state = decodedState;
     }
 
     @Override
     public void toBytes(ByteBuf buffer) {
+        if (state == null) throw new IllegalStateException("An uninitialized snapshot cannot be sent");
+        buffer.writeInt(entityId);
+        buffer.writeInt(dimension);
         ByteBufUtils.writeTag(buffer, state);
+    }
+
+    public boolean targets(int entityId, int dimension) {
+        return this.entityId == entityId && this.dimension == dimension;
     }
 
     public NBTTagCompound getState() {

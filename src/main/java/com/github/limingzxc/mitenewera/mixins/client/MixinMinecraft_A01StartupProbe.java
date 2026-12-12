@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.github.limingzxc.mitenewera.mixins.A01MixinDiagnostics;
+import com.github.limingzxc.mitenewera.diagnostics.A01MixinDiagnostics;
 
 /** Client-only removable A01 probe; it is never placed on the server classpath. */
 @Mixin(Minecraft.class)

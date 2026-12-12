@@ -1,6 +1,7 @@
 package com.github.limingzxc.mitenewera.network;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.NetHandlerPlayServer;
 
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
@@ -71,25 +72,34 @@ public final class PlayerStateNetwork {
     }
 
     public static void sendTo(EntityPlayerMP player, PlayerState state) {
-        channel().sendTo(new PlayerStateSyncMessage(state.toNBT()), player);
+        channel().sendTo(new PlayerStateSyncMessage(player.getEntityId(), player.dimension, state.toNBT()), player);
     }
 
     public static final class SnapshotRequestHandler implements IMessageHandler<SnapshotRequest, IMessage> {
 
         @Override
         public IMessage onMessage(SnapshotRequest message, MessageContext context) {
-            final EntityPlayerMP player = context.getServerHandler().playerEntity;
-            PlayerStateModule.enqueueServerTask(new Runnable() {
+            final NetHandlerPlayServer connection = context.getServerHandler();
+            final EntityPlayerMP player = connection.playerEntity;
+            boolean queued = PlayerStateModule.enqueueServerTask(new Runnable() {
 
                 @Override
                 public void run() {
-                    if (player != null && player.playerNetServerHandler != null
+                    if (player != null && !player.isDead
+                        && player.playerNetServerHandler == connection
+                        && connection.playerEntity == player
+                        && connection.netManager.isChannelOpen()
                         && PlayerStateModule.allowSnapshotRequest(player)) {
                         PlayerState state = PlayerStateModule.getOrCreate(player);
                         sendTo(player, state);
                     }
                 }
             });
+            if (!queued) {
+                // A full queue rejects this read-only request. A later client tick
+                // retries; no player/world access is performed in this callback.
+                return null;
+            }
             return null;
         }
     }

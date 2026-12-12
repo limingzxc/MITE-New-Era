@@ -34,6 +34,9 @@ public class HighDurabilityItem extends Item implements ITransportAuxItem {
 
     /** Creates a sample stack and records its short-field auxiliary value for packet encoding. */
     public ItemStack createStack(int count, int auxiliaryData) {
+        if (count != 1) {
+            throw new IllegalArgumentException("A high-durability diagnostic tool must have count one");
+        }
         if (auxiliaryData < 0 || auxiliaryData > Short.MAX_VALUE) {
             throw new IllegalArgumentException("auxiliaryData must fit the non-negative ItemStack short field");
         }

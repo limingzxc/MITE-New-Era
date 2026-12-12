@@ -1,4 +1,4 @@
-package com.github.limingzxc.mitenewera.mixins;
+package com.github.limingzxc.mitenewera.core;
 
 import javax.annotation.Nonnull;
 

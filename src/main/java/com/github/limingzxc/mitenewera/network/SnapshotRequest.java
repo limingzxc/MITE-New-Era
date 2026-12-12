@@ -7,7 +7,9 @@ import io.netty.buffer.ByteBuf;
 public final class SnapshotRequest implements IMessage {
 
     @Override
-    public void fromBytes(ByteBuf buffer) {}
+    public void fromBytes(ByteBuf buffer) {
+        if (buffer.isReadable()) throw new IllegalArgumentException("Snapshot requests must have an empty payload");
+    }
 
     @Override
     public void toBytes(ByteBuf buffer) {}

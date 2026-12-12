@@ -1,6 +1,7 @@
 package com.github.limingzxc.mitenewera.network.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.network.NetHandlerPlayClient;
 
 import com.github.limingzxc.mitenewera.network.PlayerStateSyncMessage;
 import com.github.limingzxc.mitenewera.player.PlayerState;
@@ -17,14 +18,18 @@ public final class PlayerStateSyncHandler implements IMessageHandler<PlayerState
 
     @Override
     public PlayerStateSyncMessage onMessage(final PlayerStateSyncMessage message, MessageContext context) {
+        final NetHandlerPlayClient connection = context.getClientHandler();
         Minecraft.getMinecraft()
             .func_152344_a(new Runnable() {
 
                 @Override
                 public void run() {
-                    if (Minecraft.getMinecraft().thePlayer != null) {
-                        PlayerState state = PlayerStateModule.getOrCreate(Minecraft.getMinecraft().thePlayer);
+                    Minecraft minecraft = Minecraft.getMinecraft();
+                    if (minecraft.getNetHandler() == connection && minecraft.thePlayer != null
+                        && message.targets(minecraft.thePlayer.getEntityId(), minecraft.thePlayer.dimension)) {
+                        PlayerState state = PlayerStateModule.getOrCreate(minecraft.thePlayer);
                         state.readFromNBT(message.getState());
+                        PlayerStateClientModule.snapshotApplied();
                     }
                 }
             });

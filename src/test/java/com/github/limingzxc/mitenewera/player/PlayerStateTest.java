@@ -4,9 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 
 import org.junit.Test;
 
@@ -80,6 +85,157 @@ public class PlayerStateTest {
                 expected.getMessage()
                     .contains("schema version"));
         }
+    }
+
+    @Test
+    public void malformedSaveIsRejectedBeforeChangingAnyProgress() {
+        PlayerState original = stateWithProgress();
+        NBTTagCompound before = original.toNBT();
+        NBTTagCompound malformed = PlayerState.createNewPlayer()
+            .toNBT();
+        malformed.removeTag("protein");
+        try {
+            original.readFromNBT(malformed);
+            fail("Missing fields must not reset live progress");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(before, original.toNBT());
+        }
+    }
+
+    @Test
+    public void nonFiniteProgressIsRejectedBeforeChangingAnyProgress() {
+        PlayerState original = stateWithProgress();
+        NBTTagCompound before = original.toNBT();
+        NBTTagCompound malformed = original.toNBT();
+        malformed.setFloat("hunger", Float.NaN);
+        try {
+            original.readFromNBT(malformed);
+            fail("NaN must not enter live progress");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(before, original.toNBT());
+        }
+    }
+
+    @Test
+    public void deathCloneResetsFoodEvenWhenDestinationWasAlreadyModified() {
+        PlayerState clone = stateWithProgress();
+        clone.copyForClone(stateWithProgress(), PlayerState.CloneKind.DEATH);
+        assertEquals(6, clone.getSatiation());
+        assertEquals(6, clone.getNutrition());
+        assertEquals(0.0f, clone.getHunger(), 0.0f);
+        assertEquals(0.0f, clone.getNutritionOnlyHunger(), 0.0f);
+        assertEquals(0.0f, clone.getHealProgress(), 0.0f);
+        assertEquals(0.0f, clone.getStarveProgress(), 0.0f);
+    }
+
+    @Test
+    public void invalidOuterStateTagIsRejectedWithoutClearingProgress() {
+        PlayerState original = stateWithProgress();
+        NBTTagCompound before = original.toNBT();
+        NBTTagCompound entitySave = new NBTTagCompound();
+        entitySave.setString(PlayerState.NBT_KEY, "broken compound");
+        try {
+            original.loadNBTData(entitySave);
+            fail("An existing but invalid outer state tag must be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(before, original.toNBT());
+        }
+    }
+
+    @Test
+    public void entitySaveWithoutMiteStateKeepsDefaultsOrCurrentProgress() {
+        PlayerState original = stateWithProgress();
+        NBTTagCompound before = original.toNBT();
+        original.loadNBTData(new NBTTagCompound());
+        assertEquals(before, original.toNBT());
+    }
+
+    @Test
+    public void allFoodProgressSettersRejectNonFiniteValuesBeforeChangingState() {
+        PlayerState original = stateWithProgress();
+        NBTTagCompound before = original.toNBT();
+        for (int index = 0; index < 4; index++) {
+            for (float invalid : new float[] { Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY }) {
+                float[] progress = { 1, 2, 3, 4 };
+                progress[index] = invalid;
+                try {
+                    original.setFoodState(1, 1, progress[0], progress[1], progress[2], progress[3]);
+                    fail("Non-finite progress must be rejected for field " + index);
+                } catch (IllegalArgumentException expected) {
+                    assertEquals(before, original.toNBT());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void replacingSkillsFromTheCurrentViewDoesNotForgetLearnedSkills() {
+        PlayerState state = stateWithProgress();
+        Set<String> expected = new LinkedHashSet<String>(state.getSkillIds());
+        state.setSkillIds(state.getSkillIds());
+        assertEquals(expected, state.getSkillIds());
+    }
+
+    @Test
+    public void failedSkillSourceDoesNotPartiallyReplaceLearnedSkills() {
+        PlayerState state = stateWithProgress();
+        NBTTagCompound before = state.toNBT();
+        Iterable<String> brokenSource = () -> new Iterator<String>() {
+
+            private boolean first = true;
+
+            @Override
+            public boolean hasNext() {
+                if (!first) throw new IllegalStateException("skill source failed");
+                return true;
+            }
+
+            @Override
+            public String next() {
+                first = false;
+                return "smithing";
+            }
+        };
+        try {
+            state.setSkillIds(brokenSource);
+            fail("A failed source must be reported");
+        } catch (IllegalStateException expected) {
+            assertEquals(before, state.toNBT());
+        }
+    }
+
+    @Test
+    public void inPlaceDeathResetPreservesLearnedSkillsAndLongTermState() {
+        PlayerState state = stateWithProgress();
+        Set<String> expectedSkills = new LinkedHashSet<String>(state.getSkillIds());
+        state.copyForClone(state, PlayerState.CloneKind.DEATH);
+        assertEquals(expectedSkills, state.getSkillIds());
+        assertEquals(0, state.getProtein());
+        assertEquals(1234, state.getEssentialFat());
+        assertEquals(96000, state.getPhytonutrients());
+        assertEquals(95999, state.getInsulinResistance());
+        assertEquals(2, state.getResistanceTier());
+        assertEquals(123456789L, state.getLastSkillLearningDay());
+        assertEquals(6, state.getSatiation());
+        assertEquals(6, state.getNutrition());
+        assertEquals(0.0f, state.getHunger(), 0.0f);
+        assertEquals(0.0f, state.getNutritionOnlyHunger(), 0.0f);
+        assertEquals(0.0f, state.getHealProgress(), 0.0f);
+        assertEquals(0.0f, state.getStarveProgress(), 0.0f);
+    }
+
+    @Test
+    public void forgeEventSubscriberAndConstructingHandlerArePubliclyAccessible() throws Exception {
+        Class<?> subscriber = PlayerStateModule.PlayerStateEvents.class;
+        assertTrue(Modifier.isPublic(subscriber.getModifiers()));
+        assertTrue(
+            Modifier.isPublic(
+                subscriber.getConstructor()
+                    .getModifiers()));
+        assertTrue(
+            Modifier.isPublic(
+                subscriber.getMethod("onEntityConstructing", EntityConstructing.class)
+                    .getModifiers()));
     }
 
     private static PlayerState stateWithProgress() {

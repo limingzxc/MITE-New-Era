@@ -1,4 +1,4 @@
-package com.github.limingzxc.mitenewera.mixins;
+package com.github.limingzxc.mitenewera.diagnostics;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;

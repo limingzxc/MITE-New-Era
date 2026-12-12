@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -65,6 +67,66 @@ public class HostRuleTestRunnerTest {
             assertTrue(
                 expected.getMessage()
                     .contains(id));
+        }
+    }
+
+    @Test
+    public void recordsLinkageFailureAndContinuesWithTheNextIsolatedCheck() {
+        final NoSuchMethodError missingMethod = new NoSuchMethodError("client-only constructor removed by Forge");
+        HostRuleCheck broken = new HostRuleCheck() {
+
+            @Override
+            public String id() {
+                return "A04-linkage-failure";
+            }
+
+            @Override
+            public void verify(HostTestContext context) {
+                throw missingMethod;
+            }
+        };
+        HostRuleTestRunner.Report report = HostRuleTestRunner
+            .runChecks(Arrays.asList(broken, noOp("A04-after-linkage")), null);
+
+        assertEquals(2, report.getTotal());
+        assertEquals(1, report.getFailed());
+        assertEquals(1, report.getPassed());
+        org.junit.Assert.assertSame(
+            missingMethod,
+            report.getResults()
+                .get(0)
+                .getFailure());
+        assertTrue(
+            report.getResults()
+                .get(1)
+                .isPassed());
+        assertEquals(
+            "A04-after-linkage",
+            report.getResults()
+                .get(1)
+                .getId());
+    }
+
+    @Test
+    public void doesNotSwallowVirtualMachineErrors() {
+        final VirtualMachineError fatal = new VirtualMachineError("fatal fixture error") {};
+        HostRuleCheck broken = new HostRuleCheck() {
+
+            @Override
+            public String id() {
+                return "A04-fatal-vm-error";
+            }
+
+            @Override
+            public void verify(HostTestContext context) {
+                throw fatal;
+            }
+        };
+        try {
+            HostRuleTestRunner.runChecks(Collections.singletonList(broken), null);
+            fail("VM errors must escape the per-check failure collector");
+        } catch (VirtualMachineError actual) {
+            org.junit.Assert.assertSame(fatal, actual);
         }
     }
 

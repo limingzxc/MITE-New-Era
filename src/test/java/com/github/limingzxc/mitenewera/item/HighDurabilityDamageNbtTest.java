@@ -124,4 +124,63 @@ public class HighDurabilityDamageNbtTest {
         stack.setItemDamage(65536);
         assertEquals(65536, stack.getItemDamage());
     }
+
+    @Test
+    public void splitStackConservesPersistentValuesAndDeepCopiesTags() {
+        ItemStack source = new ItemStack(new Item(), 5, 7);
+        HighDurabilityDamageNbt.write(source, 268800);
+        source.getTagCompound()
+            .setString("quality", "fine");
+        source.getTagCompound()
+            .setBoolean("artifact", true);
+        NBTTagCompound extra = new NBTTagCompound();
+        extra.setInteger("enchantmentFixture", 3);
+        source.getTagCompound()
+            .setTag("extra", extra);
+
+        ItemStack split = source.splitStack(2);
+
+        assertEquals(5, source.stackSize + split.stackSize);
+        assertEquals(3, source.stackSize);
+        assertEquals(2, split.stackSize);
+        assertEquals(
+            7,
+            split.writeToNBT(new NBTTagCompound())
+                .getShort("Damage"));
+        assertEquals(268800, HighDurabilityDamageNbt.read(source));
+        assertEquals(268800, HighDurabilityDamageNbt.read(split));
+        assertEquals(source.getTagCompound(), split.getTagCompound());
+        assertNotSame(source.getTagCompound(), split.getTagCompound());
+        split.getTagCompound()
+            .getCompoundTag("extra")
+            .setInteger("enchantmentFixture", 9);
+        HighDurabilityDamageNbt.write(split, 32768);
+        assertEquals(
+            3,
+            source.getTagCompound()
+                .getCompoundTag("extra")
+                .getInteger("enchantmentFixture"));
+        assertEquals(268800, HighDurabilityDamageNbt.read(source));
+    }
+
+    @Test
+    public void diagnosticToolRejectsInvalidStackCountsAndAuxiliaryValues() {
+        HighDurabilityItem item = new HighDurabilityItem(268800);
+        int[] invalidCounts = { -1, 0, 2, 64 };
+        for (int count : invalidCounts) {
+            try {
+                item.createStack(count, 7);
+                org.junit.Assert.fail("invalid diagnostic count " + count);
+            } catch (IllegalArgumentException expected) {}
+        }
+        int[] invalidAuxiliary = { -1, 32768, Integer.MAX_VALUE };
+        for (int auxiliary : invalidAuxiliary) {
+            try {
+                item.createStack(1, auxiliary);
+                org.junit.Assert.fail("invalid diagnostic auxiliary " + auxiliary);
+            } catch (IllegalArgumentException expected) {}
+        }
+        assertEquals(32767, item.getTransportAux(item.createStack(1, 32767)));
+        assertEquals(0, item.getTransportAux(item.createStack(1, 0)));
+    }
 }

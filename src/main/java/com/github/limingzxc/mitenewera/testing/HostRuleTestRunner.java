@@ -30,13 +30,17 @@ public final class HostRuleTestRunner {
     }
 
     public static Report run(HostTestContext context) {
-        List<HostRuleCheck> checks = checks();
+        return runChecks(checks(), context);
+    }
+
+    /** Runs an isolated collection, also allowing the report contract to be tested without global state. */
+    public static Report runChecks(List<HostRuleCheck> checks, HostTestContext context) {
         List<Result> results = new ArrayList<>();
         for (HostRuleCheck check : checks) {
             try {
                 check.verify(context);
                 results.add(new Result(check.id(), null));
-            } catch (Exception | AssertionError failure) {
+            } catch (Exception | AssertionError | LinkageError failure) {
                 results.add(new Result(check.id(), failure));
             }
         }

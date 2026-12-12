@@ -2,9 +2,7 @@ package com.github.limingzxc.mitenewera.player;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Queue;
 import java.util.UUID;
-import java.util.concurrent.ArrayBlockingQueue;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,6 +11,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 
+import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.item.HighDurabilityHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
@@ -28,7 +27,8 @@ import cpw.mods.fml.common.gameevent.TickEvent.ServerTickEvent;
 /** Extended-property attachment, clone transfer, and server-thread task pump. */
 public final class PlayerStateModule {
 
-    private static final Queue<Runnable> SERVER_TASKS = new ArrayBlockingQueue<Runnable>(256);
+    private static final ServerTaskQueue SERVER_TASKS = new ServerTaskQueue(256);
+    private static final int TASKS_PER_TICK = 64;
     private static final Map<UUID, Long> LAST_SNAPSHOT_REQUEST = new HashMap<UUID, Long>();
     private static boolean commonRegistered;
 
@@ -59,25 +59,37 @@ public final class PlayerStateModule {
             if (!PlayerState.PROPERTY_KEY.equals(registeredKey)) {
                 throw new IllegalStateException("Player-state property key collision: " + registeredKey);
             }
+            // EntityConstructing is followed by Forge's init pass. Lazy attachment
+            // after construction has no such pass, so bind explicitly as well.
+            state.init(entity, entity.worldObj);
         }
         return state;
     }
 
     /** Called by packet handlers; world/player state is only touched during ServerTick. */
-    public static void enqueueServerTask(Runnable task) {
-        SERVER_TASKS.offer(task);
+    public static boolean enqueueServerTask(Runnable task) {
+        return SERVER_TASKS.offer(task);
+    }
+
+    /** Integrated-server restarts must not inherit another world's queued work. */
+    public static void resetServerState() {
+        SERVER_TASKS.clear();
+        LAST_SNAPSHOT_REQUEST.clear();
     }
 
     public static boolean allowSnapshotRequest(EntityPlayerMP player) {
         UUID id = player.getUniqueID();
         long currentTick = player.worldObj.getTotalWorldTime();
         Long previousTick = LAST_SNAPSHOT_REQUEST.get(id);
-        if (previousTick != null && currentTick - previousTick < 20L) return false;
+        if (previousTick != null && currentTick >= previousTick && currentTick - previousTick < 20L) return false;
         LAST_SNAPSHOT_REQUEST.put(id, currentTick);
         return true;
     }
 
-    private static final class PlayerStateEvents {
+    /** Forge's ASM event wrapper reflectively invokes handlers from another package. */
+    public static final class PlayerStateEvents {
+
+        public PlayerStateEvents() {}
 
         @SubscribeEvent
         public void onEntityConstructing(EntityConstructing event) {
@@ -119,12 +131,12 @@ public final class PlayerStateModule {
         @SubscribeEvent
         public void onServerTick(ServerTickEvent event) {
             if (event.phase != Phase.END) return;
-            Runnable task;
-            while ((task = SERVER_TASKS.poll()) != null) task.run();
+            SERVER_TASKS
+                .drain(TASKS_PER_TICK, failure -> MiteNewEra.LOG.error("Player-state server task failed", failure));
         }
 
         private static void syncIfServerPlayer(EntityPlayer player) {
-            if (player instanceof EntityPlayerMP) {
+            if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
                 PlayerState state = getOrCreate(player);
                 PlayerStateNetwork.sendTo((EntityPlayerMP) player, state);
             }

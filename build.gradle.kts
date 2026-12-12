@@ -1,4 +1,12 @@
-
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import javax.xml.parsers.DocumentBuilderFactory
+import groovy.json.JsonOutput
+import org.w3c.dom.Element
 plugins {
     id("com.gtnewhorizons.gtnhconvention")
 }
@@ -31,5 +39,137 @@ tasks.test {
         }
         check(executed > 0) { "JUnit discovered zero tests" }
         check(skipped == 0) { "JUnit skipped $skipped tests" }
+    }
+}
+
+// Opt-in disposable Forge server checks. The assertions run in the actual transformed host.
+val automatedHostTests = providers.gradleProperty("hostTests").isPresent
+fun checkedIsolatedModsDirectory(taskName: String, runDirectory: File): File {
+    val projectRoot = layout.projectDirectory.asFile.toPath().toRealPath()
+    val runRoot = projectRoot.resolve("run")
+    val isolatedRun = runDirectory.toPath().toAbsolutePath().normalize()
+    val isolatedMods = isolatedRun.resolve("mods")
+    check(isolatedRun.parent == runRoot &&
+        isolatedRun.fileName.toString() in setOf("host-tests-$taskName", "client-smoke-$taskName") &&
+        listOf(runRoot, isolatedRun, isolatedMods).all { path ->
+            !Files.isSymbolicLink(path) &&
+                (!Files.exists(path, LinkOption.NOFOLLOW_LINKS) || path.toRealPath() == path)
+        }) {
+        "Refusing linked or non-isolated run/mods directory: $isolatedMods"
+    }
+    return isolatedMods.toFile()
+}
+fun stageObfuscatedMods(taskName: String, runDirectory: File) {
+    val isolatedMods = checkedIsolatedModsDirectory(taskName, runDirectory)
+    val isolatedRun = isolatedMods.parentFile
+    val report = layout.buildDirectory.file("reports/delivery/obf-staging-$taskName.json").get().asFile
+    Files.deleteIfExists(report.toPath())
+    val preparedMods = layout.projectDirectory.dir("run/obfuscated/mods").asFile
+    val mainJar = tasks.named<Jar>("jar").get()
+    val currentJarName = "${mainJar.archiveBaseName.get()}-${mainJar.archiveVersion.get()}.jar"
+    val currentJar = File(mainJar.destinationDirectory.get().asFile, currentJarName)
+    val preparedJar = File(preparedMods, currentJarName)
+    val mixinJars = preparedMods.listFiles()?.filter {
+        it.isFile && it.name.startsWith("unimixins-") && it.extension == "jar"
+    }.orEmpty()
+    check(currentJar.isFile && preparedJar.isFile && mixinJars.size == 1) {
+        "Prepared obfuscated mods must contain the current MITE jar ($currentJarName) and exactly one UniMixins jar: $preparedMods"
+    }
+    fun sha256(file: File): String = MessageDigest.getInstance("SHA-256")
+        .digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+    check(sha256(currentJar) == sha256(preparedJar)) {
+        "Prepared MITE jar does not match the current build: $preparedJar"
+    }
+    // Files.walk does not follow symbolic links; only the verified disposable mods folder is removed.
+    if (isolatedMods.exists()) {
+        Files.walk(isolatedMods.toPath()).use { paths ->
+            paths.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+        }
+    }
+    check(isolatedMods.mkdirs()) { "Could not create isolated mods directory: $isolatedMods" }
+    val entries = (listOf(preparedJar) + mixinJars).map { source ->
+        val destination = File(isolatedMods, source.name)
+        val sourceSha = sha256(source)
+        Files.copy(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        val copiedSha = sha256(destination)
+        check(sourceSha == copiedSha) { "Staged mod hash mismatch: $destination" }
+        mapOf("source" to source.absolutePath, "destination" to destination.absolutePath,
+            "source_sha256" to sourceSha, "destination_sha256" to copiedSha)
+    }
+    report.parentFile.mkdirs()
+    report.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf(
+        "task" to taskName, "working_directory" to isolatedRun.absolutePath,
+        "current_build_jar" to currentJar.absolutePath, "files" to entries
+    ))) + "\n")
+}
+tasks.withType<JavaExec>().configureEach {
+    val taskName = name
+    if (taskName in setOf("runServer", "runObfServer") && automatedHostTests) {
+        val hostReportFile = layout.buildDirectory.file("test-results/host/TEST-$taskName.xml").get().asFile
+        val hostRunDirectory = layout.projectDirectory.dir("run/host-tests-$taskName").asFile
+        workingDir(hostRunDirectory)
+        standardInput = ByteArrayInputStream(ByteArray(0))
+        systemProperty("mitenewera.enableHostTests", "true")
+        systemProperty("mitenewera.runHostTests", "true")
+        systemProperty("mitenewera.hostTestReport", hostReportFile.absolutePath)
+        if (providers.gradleProperty("hostTestsFailure").isPresent) {
+            systemProperty("mitenewera.verifyMixinFailure", "true")
+        }
+        doFirst {
+            checkedIsolatedModsDirectory(taskName, hostRunDirectory)
+            hostRunDirectory.mkdirs()
+            Files.deleteIfExists(hostReportFile.toPath())
+            if (taskName == "runObfServer") {
+                stageObfuscatedMods(taskName, hostRunDirectory)
+            }
+            // This server binds only to loopback and uses its own disposable world.
+            File(hostRunDirectory, "server.properties").writeText(
+                "server-ip=127.0.0.1\nserver-port=25575\nonline-mode=false\n" +
+                    "level-name=host-test-world\nlevel-type=FLAT\ngenerate-structures=false\n" +
+                    "spawn-animals=false\nspawn-monsters=false\nspawn-npcs=false\nmax-players=2\n"
+            )
+        }
+        doLast {
+            check(hostReportFile.isFile) { "Forge host did not produce an assertion report: $hostReportFile" }
+            val suite = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(hostReportFile).documentElement
+            check(suite.getAttribute("tests").toInt() > 0) { "Forge host executed zero assertions" }
+            check(suite.getAttribute("failures").toInt() == 0 && suite.getAttribute("errors").toInt() == 0) {
+                "Forge host assertions failed; see $hostReportFile"
+            }
+            check(suite.getAttribute("skipped").toInt() == 0) { "Forge host skipped required assertions" }
+            val cases = suite.getElementsByTagName("testcase")
+            val ids = (0 until cases.length).map { (cases.item(it) as Element).getAttribute("name") }.toSet()
+            check(ids.containsAll(setOf("A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host"))) {
+                "Required Forge host check is missing: $ids"
+            }
+        }
+    }
+    if (taskName in setOf("runClient", "runObfClient") && providers.gradleProperty("clientSmoke").isPresent) {
+        val smokeReportFile = layout.buildDirectory.file("test-results/client/TEST-$taskName.xml").get().asFile
+        val smokeRunDirectory = layout.projectDirectory.dir("run/client-smoke-$taskName").asFile
+        workingDir(smokeRunDirectory)
+        systemProperty("mitenewera.runClientSmoke", "true")
+        systemProperty("mitenewera.clientSmokeReport", smokeReportFile.absolutePath)
+        doFirst {
+            checkedIsolatedModsDirectory(taskName, smokeRunDirectory)
+            smokeRunDirectory.mkdirs()
+            Files.deleteIfExists(smokeReportFile.toPath())
+            if (taskName == "runObfClient") {
+                stageObfuscatedMods(taskName, smokeRunDirectory)
+            }
+        }
+        doLast {
+            check(smokeReportFile.isFile) { "Client did not produce a startup report: $smokeReportFile" }
+            val suite = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(smokeReportFile).documentElement
+            check(suite.getAttribute("tests") == "1" && suite.getAttribute("failures") == "0" &&
+                suite.getAttribute("errors") == "0" && suite.getAttribute("skipped") == "0") {
+                "Client startup assertion failed; see $smokeReportFile"
+            }
+            val cases = suite.getElementsByTagName("testcase")
+            check(cases.length == 1 && (cases.item(0) as Element).getAttribute("name") == "A01-client-startup") {
+                "Required client startup check is missing"
+            }
+        }
     }
 }

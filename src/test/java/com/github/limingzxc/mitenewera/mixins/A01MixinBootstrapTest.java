@@ -8,10 +8,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
 
+import com.github.limingzxc.mitenewera.core.EarlyMixinsLoader;
+import com.github.limingzxc.mitenewera.core.LateMixinsLoader;
+import com.github.limingzxc.mitenewera.core.Mixins;
+import com.github.limingzxc.mitenewera.diagnostics.A01MixinDiagnostics;
+import com.github.limingzxc.mitenewera.testing.A01StartupHostCheck;
 import com.gtnewhorizon.gtnhmixins.builders.AbstractBuilder;
 
 /** JVM checks for the loader contract; real client/server startup remains an integration check. */
@@ -50,9 +56,34 @@ public class A01MixinBootstrapTest {
     public void loadersExposeEarlyAndLateConfigNames() {
         assertEquals("mixins.mitenewera.early.json", new EarlyMixinsLoader().getMixinConfig());
         assertEquals("mixins.mitenewera.late.json", new LateMixinsLoader().getMixinConfig());
+    }
+
+    @Test
+    public void ordinaryRuntimeClassesStayOutsideTheReservedMixinPackage() {
+        for (Class<?> type : new Class<?>[] { EarlyMixinsLoader.class, LateMixinsLoader.class, Mixins.class,
+            A01MixinDiagnostics.class, A01StartupHostCheck.class }) {
+            assertTrue(
+                type.getName() + " must not be in a configured Mixin package",
+                !type.getName()
+                    .startsWith("com.github.limingzxc.mitenewera.mixins."));
+        }
+    }
+
+    @Test
+    public void requiredFailureDrillIsExcludedByDefaultAndNeverSelectedForClients() {
+        List<String> normal = Arrays.asList("server.MixinMinecraftServer_A01StartupProbe");
+        assertEquals(normal, EarlyMixinsLoader.selectMixins(normal, false, true));
+        assertEquals(normal, EarlyMixinsLoader.selectMixins(normal, true, false));
+        assertEquals(1, normal.size());
+    }
+
+    @Test
+    public void explicitDedicatedFailureDrillAddsOnlyItsMissingTargetProbe() {
+        List<String> normal = Arrays.asList("server.MixinMinecraftServer_A01StartupProbe");
         assertEquals(
-            "mixins.mitenewera.early.json",
-            new com.github.limingzxc.mitenewera.core.EarlyMixinsLoader().getMixinConfig());
+            Arrays.asList(normal.get(0), EarlyMixinsLoader.REQUIRED_FAILURE_PROBE),
+            EarlyMixinsLoader.selectMixins(normal, true, true));
+        assertEquals(1, normal.size());
     }
 
     @Test

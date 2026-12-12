@@ -51,9 +51,9 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     @Override
     public void loadNBTData(NBTTagCompound compound) {
-        if (compound.hasKey(NBT_KEY, 10)) {
-            readFromNBT(compound.getCompoundTag(NBT_KEY));
-        }
+        if (!compound.hasKey(NBT_KEY)) return;
+        requireTag(compound, NBT_KEY, 10);
+        readFromNBT(compound.getCompoundTag(NBT_KEY));
     }
 
     public Entity getOwner() {
@@ -143,9 +143,37 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void readFromNBT(NBTTagCompound tag) {
+        if (tag == null) throw new IllegalArgumentException("Player state is missing");
         int schemaVersion = tag.getInteger("schemaVersion");
         if (schemaVersion != CURRENT_SCHEMA_VERSION) {
             throw new IllegalArgumentException("Unsupported player-state schema version: " + schemaVersion);
+        }
+        // Validate the entire envelope before writing any live state. Missing or
+        // wrongly typed fields must not silently reset existing progress to zero.
+        requireTag(tag, "schemaVersion", 3);
+        for (String key : new String[] { "satiation", "nutrition", "protein", "essentialFat", "phytonutrients",
+            "insulinResistance", "resistanceTier" }) {
+            requireTag(tag, key, 3);
+        }
+        for (String key : new String[] { "hunger", "nutritionOnlyHunger", "healProgress", "starveProgress" }) {
+            requireTag(tag, key, 5);
+            if (!Float.isFinite(tag.getFloat(key))) {
+                throw new IllegalArgumentException("Non-finite player-state field: " + key);
+            }
+        }
+        requireTag(tag, "lastSkillLearningDay", 4);
+        requireTag(tag, "skillIds", 9);
+        NBTTagList skills = tag.getTagList("skillIds", 10);
+        if (((NBTTagList) tag.getTag("skillIds")).tagCount() != skills.tagCount()) {
+            throw new IllegalArgumentException("Invalid player-state skill list");
+        }
+        Set<String> loadedSkills = new LinkedHashSet<String>();
+        for (int index = 0; index < skills.tagCount(); index++) {
+            NBTTagCompound skill = skills.getCompoundTagAt(index);
+            requireTag(skill, "id", 8);
+            String skillId = skill.getString("id");
+            if (skillId.isEmpty()) throw new IllegalArgumentException("Empty player-state skill id");
+            loadedSkills.add(skillId);
         }
         satiation = tag.getInteger("satiation");
         nutrition = tag.getInteger("nutrition");
@@ -160,32 +188,43 @@ public final class PlayerState implements IExtendedEntityProperties {
         resistanceTier = tag.getInteger("resistanceTier");
         lastSkillLearningDay = tag.getLong("lastSkillLearningDay");
         skillIds.clear();
-        NBTTagList skills = tag.getTagList("skillIds", 10);
-        for (int index = 0; index < skills.tagCount(); index++) {
-            String skillId = skills.getCompoundTagAt(index)
-                .getString("id");
-            if (!skillId.isEmpty()) skillIds.add(skillId);
-        }
+        skillIds.addAll(loadedSkills);
+    }
+
+    private static void requireTag(NBTTagCompound tag, String key, int type) {
+        if (!tag.hasKey(key, type)) throw new IllegalArgumentException("Missing or invalid player-state field: " + key);
     }
 
     /** Dimension changes preserve everything. Death copies only contract fields. */
     public void copyForClone(PlayerState source, CloneKind kind) {
+        if (source == null || kind == null) throw new IllegalArgumentException("Clone source and kind are required");
         if (kind == CloneKind.DIMENSION_CHANGE) {
             readFromNBT(source.toNBT());
             return;
         }
+        // Be explicit even if another mod already touched the destination state.
+        satiation = INITIAL_CAPACITY;
+        nutrition = INITIAL_CAPACITY;
+        hunger = 0;
+        nutritionOnlyHunger = 0;
+        healProgress = 0;
+        starveProgress = 0;
         protein = source.protein;
         essentialFat = source.essentialFat;
         phytonutrients = source.phytonutrients;
         insulinResistance = source.insulinResistance;
         resistanceTier = source.resistanceTier;
         lastSkillLearningDay = source.lastSkillLearningDay;
-        skillIds.clear();
-        skillIds.addAll(source.skillIds);
+        setSkillIds(source.skillIds);
     }
 
     public void setFoodState(int satiation, int nutrition, float hunger, float nutritionOnlyHunger, float healProgress,
         float starveProgress) {
+        if (!Float.isFinite(hunger) || !Float.isFinite(nutritionOnlyHunger)
+            || !Float.isFinite(healProgress)
+            || !Float.isFinite(starveProgress)) {
+            throw new IllegalArgumentException("Food progress values must be finite");
+        }
         this.satiation = satiation;
         this.nutrition = nutrition;
         this.hunger = hunger;
@@ -210,7 +249,11 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void setSkillIds(Iterable<String> ids) {
+        // Stage before replacing: callers may pass our own read-only view, and
+        // a failed source iterator must not erase already learned skills.
+        Set<String> replacement = new LinkedHashSet<String>();
+        for (String id : ids) if (id != null && !id.isEmpty()) replacement.add(id);
         skillIds.clear();
-        for (String id : ids) if (id != null && !id.isEmpty()) skillIds.add(id);
+        skillIds.addAll(replacement);
     }
 }
