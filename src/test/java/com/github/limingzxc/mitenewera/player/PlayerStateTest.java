@@ -131,7 +131,7 @@ public class PlayerStateTest {
     }
 
     @Test
-    public void invalidOuterStateTagIsRejectedWithoutClearingProgress() {
+    public void invalidOuterStateTagIsRejectedWithoutClearingProgressAndBlocksPersistence() {
         PlayerState original = stateWithProgress();
         NBTTagCompound before = original.toNBT();
         NBTTagCompound entitySave = new NBTTagCompound();
@@ -140,7 +140,9 @@ public class PlayerStateTest {
             original.loadNBTData(entitySave);
             fail("An existing but invalid outer state tag must be rejected");
         } catch (IllegalArgumentException expected) {
-            assertEquals(before, original.toNBT());
+            assertEquals(before.getInteger("protein"), original.getProtein());
+            assertEquals(before.getInteger("satiation"), original.getSatiation());
+            org.junit.Assert.assertThrows(IllegalStateException.class, original::toNBT);
         }
     }
 

@@ -22,13 +22,16 @@ public abstract class MixinEntityPlayer_StateClone {
 
     @Inject(method = "clonePlayer", at = @At("HEAD"), require = 1)
     private void mitenewera$prepareCloneCapacity(EntityPlayer original, boolean retainState, CallbackInfo callback) {
-        if (!retainState) return;
         PlayerState source = PlayerStateModule.get(original);
         if (source != null) {
+            PlayerState destination = PlayerStateModule.getOrCreate((EntityPlayer) (Object) this);
+            // Reject both clone kinds before vanilla writes any destination fields;
+            // a caught failure must not leave a fresh, saveable default owner.
+            destination.preflightCloneSource(source);
+            if (!retainState) return;
             // Vanilla copies health before its Forge property assignment. Make
             // the destination capacity available before setHealth can clamp it.
-            PlayerStateModule.getOrCreate((EntityPlayer) (Object) this)
-                .copyForClone(source, PlayerState.CloneKind.DIMENSION_CHANGE);
+            destination.copyForClone(source, PlayerState.CloneKind.DIMENSION_CHANGE);
         }
     }
 

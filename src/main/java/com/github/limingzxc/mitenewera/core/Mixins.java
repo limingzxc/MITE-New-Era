@@ -43,6 +43,10 @@ public enum Mixins implements IMixins {
         .addCommonMixins("player.MixinEntityPlayer_StateClone", "player.EntityExtendedPropertiesAccess")
         .setPhase(Phase.EARLY)),
 
+    A03_PLAYER_STATE_NBT_GUARD(new MixinBuilder("A03 reject corrupt owned player state before host loading or saving")
+        .addCommonMixins("player.MixinEntity_PlayerStatePersistenceGuard")
+        .setPhase(Phase.EARLY)),
+
     /** B07 opt-in FoodStats bridge; the runtime property keeps vanilla worlds unchanged until review. */
     B07_FOOD_STATS_METABOLISM(new MixinBuilder("B07 opt-in server FoodStats metabolism bridge")
         .addCommonMixins("player.MixinFoodStats_Metabolism")

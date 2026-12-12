@@ -37,6 +37,7 @@ public final class PlayerState implements IExtendedEntityProperties {
     private int resistanceTier;
     private long lastSkillLearningDay;
     private final Set<String> skillIds = new LinkedHashSet<String>();
+    private RuntimeException rejectedPersistentLoad;
 
     public enum CloneKind {
         DIMENSION_CHANGE,
@@ -55,9 +56,47 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     @Override
     public void loadNBTData(NBTTagCompound compound) {
-        if (!compound.hasKey(NBT_KEY)) return;
-        requireTag(compound, NBT_KEY, 10);
-        readFromNBT(compound.getCompoundTag(NBT_KEY));
+        requirePersistenceSafe();
+        try {
+            if (!compound.hasKey(NBT_KEY)) return;
+            requireTag(compound, NBT_KEY, 10);
+            readFromNBT(compound.getCompoundTag(NBT_KEY));
+        } catch (RuntimeException failure) {
+            rejectedPersistentLoad = failure;
+            throw failure;
+        }
+    }
+
+    /** Validate before Entity mutates any host fields or Forge can swallow an IEEP exception. */
+    public void preflightEntityLoad(NBTTagCompound compound) {
+        requirePersistenceSafe();
+        try {
+            createNewPlayer().loadNBTData(compound);
+        } catch (RuntimeException failure) {
+            rejectedPersistentLoad = failure;
+            requirePersistenceSafe();
+        }
+    }
+
+    /** A failed persistent load quarantines this owner for its lifetime; recover using a new entity. */
+    public void requirePersistenceSafe() {
+        if (rejectedPersistentLoad != null) {
+            throw new IllegalStateException(
+                "MNE rejected corrupt player state; this entity cannot load, project, clone or save state",
+                rejectedPersistentLoad);
+        }
+    }
+
+    /** Clone failure must quarantine the destination too, even when its caller catches the exception. */
+    public void preflightCloneSource(PlayerState source) {
+        if (source == null) throw new IllegalArgumentException("Clone source is required");
+        requirePersistenceSafe();
+        try {
+            source.requirePersistenceSafe();
+        } catch (RuntimeException failure) {
+            rejectedPersistentLoad = failure;
+            requirePersistenceSafe();
+        }
     }
 
     public Entity getOwner() {
@@ -65,11 +104,13 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public int getRawXp() {
+        requirePersistenceSafe();
         return rawXp;
     }
 
     /** Computes before committing; rejected XP changes cannot partly alter food or experience. */
     public ProgressionRules.ExperienceChange changeExperience(int delta, boolean creative, float health) {
+        requirePersistenceSafe();
         ProgressionRules.ExperienceChange change = ProgressionRules
             .changeExperience(rawXp, delta, creative, health, satiation, nutrition);
         rawXp = change.getRawXp();
@@ -124,6 +165,7 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     /** Immutable projection of this owner, including the persisted hysteresis tier. */
     public LongTermNutritionRules.State getLongTermNutritionState() {
+        requirePersistenceSafe();
         return nutritionState(protein, essentialFat, phytonutrients, insulinResistance, resistanceTier);
     }
 
@@ -157,6 +199,7 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public NBTTagCompound toNBT() {
+        requirePersistenceSafe();
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("schemaVersion", CURRENT_SCHEMA_VERSION);
         tag.setInteger("rawXp", rawXp);
@@ -183,6 +226,7 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void readFromNBT(NBTTagCompound tag) {
+        requirePersistenceSafe();
         if (tag == null) throw new IllegalArgumentException("Player state is missing");
         int schemaVersion = tag.getInteger("schemaVersion");
         if (schemaVersion != 1 && schemaVersion != CURRENT_SCHEMA_VERSION) {
@@ -252,6 +296,7 @@ public final class PlayerState implements IExtendedEntityProperties {
     /** Dimension changes preserve everything. Death copies only contract fields. */
     public void copyForClone(PlayerState source, CloneKind kind) {
         if (source == null || kind == null) throw new IllegalArgumentException("Clone source and kind are required");
+        preflightCloneSource(source);
         if (kind == CloneKind.DIMENSION_CHANGE) {
             readFromNBT(source.toNBT());
             return;
@@ -277,6 +322,7 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public void setFoodState(int satiation, int nutrition, float hunger, float nutritionOnlyHunger, float healProgress,
         float starveProgress) {
+        requirePersistenceSafe();
         if (!Float.isFinite(hunger) || !Float.isFinite(nutritionOnlyHunger)
             || !Float.isFinite(healProgress)
             || !Float.isFinite(starveProgress)) {
@@ -291,10 +337,12 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void setLongTermNutrition(int protein, int essentialFat, int phytonutrients) {
+        requirePersistenceSafe();
         commitNutrition(nutritionState(protein, essentialFat, phytonutrients, insulinResistance, resistanceTier));
     }
 
     public void setInsulinResistance(int value, int tier) {
+        requirePersistenceSafe();
         commitNutrition(nutritionState(protein, essentialFat, phytonutrients, value, tier));
     }
 
@@ -316,10 +364,12 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void setLastSkillLearningDay(long day) {
+        requirePersistenceSafe();
         lastSkillLearningDay = day;
     }
 
     public void setSkillIds(Iterable<String> ids) {
+        requirePersistenceSafe();
         // Stage before replacing: callers may pass our own read-only view, and
         // a failed source iterator must not erase already learned skills.
         Set<String> replacement = new LinkedHashSet<String>();

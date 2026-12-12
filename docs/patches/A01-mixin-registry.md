@@ -17,6 +17,8 @@
 
 ## 已知限制
 
+A03-03 追加：`player.MixinEntity_PlayerStatePersistenceGuard` 在 common/Early 对 `Entity.readFromNBT(NBTTagCompound)V` 的 HEAD 预检本模组玩家状态、RETURN 检查失败隔离；在 `Entity.writeToNBT(NBTTagCompound)V` 的 HEAD 拒绝隔离实体输出，三个注入均 `require=1`。该边界位于 Forge 逐 IEEP 捕获异常之外，只验证本模组玩家状态，不接管其他实体或其他模组数据。真实开发/重混淆宿主及保存夹具结果以 [A03-03 验收卡](../acceptance/A03-03.md) 为准。
+
 - 两个 A01 注入是可移除的启动观测点，不改变玩法状态；`required=true` 用于尽早报告核心注入失配，不等于已证明开发/重混淆运行均可启动。
 - A02 patch 只动写端 aux 值。读端保持 vanilla 的 short aux 解码和后续 NBT 解码；已有注册物品、包codec及隔离容器宿主检查；实际双端handler/交易、拾取和重连仍无证据，不能宣称协议闭环通过。
 - late loader 与配置已经注册，当前没有 late mixin。没有第三方适配版本或具体契约，不加载任何 late patch。

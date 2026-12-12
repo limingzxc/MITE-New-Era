@@ -32,7 +32,8 @@ MODES = {
 HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
             "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "F01-world-clock-host",
             "A03-02-real-player-clone", "B03-02-nutrition-persistence",
-            "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter"}
+            "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
+            "A03-03-corrupt-player-state-load"}
 
 
 def sha256(path: Path) -> str:
