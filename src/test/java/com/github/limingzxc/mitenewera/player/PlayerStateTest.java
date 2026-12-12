@@ -20,6 +20,7 @@ public class PlayerStateTest {
     @Test
     public void newLevelZeroPlayerHasDocumentedInitialState() {
         PlayerState state = PlayerState.createNewPlayer();
+        assertEquals(0, state.getRawXp());
         assertEquals(6, state.getSatiation());
         assertEquals(6, state.getNutrition());
         assertEquals(0.0f, state.getHunger(), 0.0f);
@@ -60,6 +61,7 @@ public class PlayerStateTest {
 
         assertEquals(6, clone.getSatiation());
         assertEquals(6, clone.getNutrition());
+        assertEquals(0, clone.getRawXp());
         assertEquals(0.0f, clone.getHunger(), 0.0f);
         assertEquals(0.0f, clone.getHealProgress(), 0.0f);
         assertEquals(original.getProtein(), clone.getProtein());
@@ -238,8 +240,99 @@ public class PlayerStateTest {
                     .getModifiers()));
     }
 
+    @Test
+    public void experienceChangeCommitsRawXpAndDowngradedFoodTogetherWithoutResettingTimers() {
+        PlayerState state = PlayerState.createNewPlayer();
+        state.changeExperience(200, false, 6);
+        state.setFoodState(8, 8, 3.9f, 1.25f, .8f, .3f);
+        assertEquals(
+            6.0f,
+            state.changeExperience(-1, false, 8)
+                .getHealth(),
+            0.0f);
+        assertEquals(199, state.getRawXp());
+        assertEquals(6, state.getSatiation());
+        assertEquals(6, state.getNutrition());
+        assertEquals(3.9f, state.getHunger(), 0.0f);
+        assertEquals(1.25f, state.getNutritionOnlyHunger(), 0.0f);
+        assertEquals(.8f, state.getHealProgress(), 0.0f);
+        assertEquals(.3f, state.getStarveProgress(), 0.0f);
+        assertEquals(
+            6.0f,
+            state.changeExperience(1, false, 6)
+                .getHealth(),
+            0.0f);
+        assertEquals(6, state.getSatiation());
+        assertEquals(6, state.getNutrition());
+    }
+
+    @Test
+    public void rejectedExperienceOverflowDoesNotPartlyCommitOwnedState() {
+        PlayerState state = stateWithProgress();
+        state.changeExperience(Integer.MAX_VALUE - state.getRawXp(), false, 4);
+        NBTTagCompound before = state.toNBT();
+        try {
+            state.changeExperience(1, false, 4);
+            fail("Raw XP overflow must reject the entire mutation");
+        } catch (ArithmeticException expected) {
+            assertEquals(before, state.toNBT());
+        }
+    }
+
+    @Test
+    public void schemaOneMigrationKeepsItsExistingFieldsAndStartsUnownedXpAtZero() {
+        PlayerState old = stateWithProgress();
+        NBTTagCompound legacy = old.toNBT();
+        legacy.setInteger("schemaVersion", 1);
+        legacy.removeTag("rawXp");
+        PlayerState restored = PlayerState.createNewPlayer();
+        restored.changeExperience(100, false, 6);
+        restored.readFromNBT(legacy);
+        assertEquals(0, restored.getRawXp());
+        assertEquals(old.getNutrition(), restored.getNutrition());
+        assertEquals(old.getProtein(), restored.getProtein());
+        assertEquals(old.getSkillIds(), restored.getSkillIds());
+        assertEquals(
+            PlayerState.CURRENT_SCHEMA_VERSION,
+            restored.toNBT()
+                .getInteger("schemaVersion"));
+    }
+
+    @Test
+    public void malformedSchemaTwoExperienceCannotReplaceAnyCurrentState() {
+        PlayerState state = stateWithProgress();
+        NBTTagCompound before = state.toNBT();
+        for (int malformedCase = 0; malformedCase < 3; malformedCase++) {
+            NBTTagCompound invalid = state.toNBT();
+            if (malformedCase == 0) invalid.removeTag("rawXp");
+            if (malformedCase == 1) invalid.setString("rawXp", "200");
+            if (malformedCase == 2) invalid.setInteger("rawXp", -801);
+            try {
+                state.readFromNBT(invalid);
+                fail("Schema-two raw XP must be present, correctly typed and at least -800");
+            } catch (IllegalArgumentException expected) {
+                assertEquals(before, state.toNBT());
+            }
+        }
+    }
+
+    @Test
+    public void signedExperienceSurvivesNbtAndDimensionCloneButDeathResetDoesNotGuessRespawnDebt() {
+        PlayerState state = PlayerState.createNewPlayer();
+        state.changeExperience(-21, false, 6);
+        PlayerState restored = PlayerState.createNewPlayer();
+        restored.readFromNBT(state.toNBT());
+        assertEquals(-21, restored.getRawXp());
+        PlayerState clone = PlayerState.createNewPlayer();
+        clone.copyForClone(restored, PlayerState.CloneKind.DIMENSION_CHANGE);
+        assertEquals(-21, clone.getRawXp());
+        clone.copyForClone(restored, PlayerState.CloneKind.DEATH);
+        assertEquals(0, clone.getRawXp());
+    }
+
     private static PlayerState stateWithProgress() {
         PlayerState state = PlayerState.createNewPlayer();
+        state.changeExperience(200, false, 6);
         state.setFoodState(4, 2, 3.9f, 1.25f, .8f, .3f);
         state.setLongTermNutrition(0, 1234, 96000);
         state.setInsulinResistance(95999, 2);

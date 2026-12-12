@@ -6,6 +6,7 @@ import net.minecraft.client.network.NetHandlerPlayClient;
 import com.github.limingzxc.mitenewera.network.PlayerStateSyncMessage;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
+import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -29,6 +30,9 @@ public final class PlayerStateSyncHandler implements IMessageHandler<PlayerState
                         && message.targets(minecraft.thePlayer.getEntityId(), minecraft.thePlayer.dimension)) {
                         PlayerState state = PlayerStateModule.getOrCreate(minecraft.thePlayer);
                         state.readFromNBT(message.getState());
+                        if (ProgressionBridge.isEnabled()) {
+                            ProgressionBridge.projectVanillaFields(minecraft.thePlayer, state);
+                        }
                         PlayerStateClientModule.snapshotApplied();
                     }
                 }

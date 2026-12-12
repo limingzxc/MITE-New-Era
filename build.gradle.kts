@@ -110,6 +110,8 @@ tasks.withType<JavaExec>().configureEach {
         workingDir(hostRunDirectory)
         standardInput = ByteArrayInputStream(ByteArray(0))
         systemProperty("mitenewera.enableHostTests", "true")
+        systemProperty("mitenewera.enableProgressionBridge", "true")
+        systemProperty("mitenewera.enableFoodStatsBridge", "true")
         systemProperty("mitenewera.runHostTests", "true")
         systemProperty("mitenewera.hostTestReport", hostReportFile.absolutePath)
         if (providers.gradleProperty("hostTestsFailure").isPresent) {
@@ -140,7 +142,10 @@ tasks.withType<JavaExec>().configureEach {
             check(suite.getAttribute("skipped").toInt() == 0) { "Forge host skipped required assertions" }
             val cases = suite.getElementsByTagName("testcase")
             val ids = (0 until cases.length).map { (cases.item(it) as Element).getAttribute("name") }.toSet()
-            check(ids.containsAll(setOf("A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host"))) {
+            check(ids.containsAll(setOf("A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
+                "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "F01-world-clock-host",
+                "A03-02-real-player-clone", "B03-02-nutrition-persistence",
+                "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter"))) {
                 "Required Forge host check is missing: $ids"
             }
         }

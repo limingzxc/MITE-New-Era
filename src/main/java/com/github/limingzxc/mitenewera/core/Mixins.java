@@ -27,6 +27,25 @@ public enum Mixins implements IMixins {
      */
     A02_MARKED_STACK_TRANSPORT_AUX(new MixinBuilder("A02 marked-stack transport auxiliary sample")
         .addCommonMixins("network.MixinPacketBuffer_MarkedStackTransportAux")
+        .setPhase(Phase.EARLY)),
+
+    C01_PROTECTED_ANVIL_INPUTS(new MixinBuilder("C01 protected items reject vanilla anvil operations")
+        .addCommonMixins("inventory.MixinContainerRepair_ProtectedItems")
+        .setPhase(Phase.EARLY)),
+
+    B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 opt-in progression bridge")
+        .addCommonMixins(
+            "player.MixinEntityPlayer_ProgressionBridge",
+            "player.MixinEntityLivingBase_ProgressionCapacity")
+        .setPhase(Phase.EARLY)),
+
+    A03_PLAYER_STATE_CLONE(new MixinBuilder("A03 independent player state through real Forge cloning")
+        .addCommonMixins("player.MixinEntityPlayer_StateClone", "player.EntityExtendedPropertiesAccess")
+        .setPhase(Phase.EARLY)),
+
+    /** B07 opt-in FoodStats bridge; the runtime property keeps vanilla worlds unchanged until review. */
+    B07_FOOD_STATS_METABOLISM(new MixinBuilder("B07 opt-in server FoodStats metabolism bridge")
+        .addCommonMixins("player.MixinFoodStats_Metabolism")
         .setPhase(Phase.EARLY));
 
     private final MixinBuilder builder;

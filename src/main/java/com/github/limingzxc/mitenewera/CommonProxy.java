@@ -1,12 +1,19 @@
 package com.github.limingzxc.mitenewera;
 
+import com.github.limingzxc.mitenewera.harvest.HarvestHostCheck;
 import com.github.limingzxc.mitenewera.item.HighDurabilityTestItems;
+import com.github.limingzxc.mitenewera.item.repair.VanillaRepairHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
+import com.github.limingzxc.mitenewera.player.PlayerCloneHostCheck;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
+import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridgeHostCheck;
+import com.github.limingzxc.mitenewera.player.nutrition.NutritionPersistenceHostCheck;
+import com.github.limingzxc.mitenewera.player.progression.ProgressionHostCheck;
 import com.github.limingzxc.mitenewera.testing.A01StartupHostCheck;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestCommand;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
 import com.github.limingzxc.mitenewera.testing.HostTestAutomation;
+import com.github.limingzxc.mitenewera.world.time.WorldClockHostCheck;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -24,6 +31,13 @@ public class CommonProxy {
         PlayerStateModule.registerCommon();
         PlayerStateNetwork.registerServerHandlers();
         HostRuleTestRunner.register(new A01StartupHostCheck());
+        HostRuleTestRunner.register(new VanillaRepairHostCheck());
+        HostRuleTestRunner.register(new ProgressionHostCheck());
+        HostRuleTestRunner.register(new WorldClockHostCheck());
+        HostRuleTestRunner.register(new PlayerCloneHostCheck());
+        HostRuleTestRunner.register(new NutritionPersistenceHostCheck());
+        HostRuleTestRunner.register(new FoodStatsBridgeHostCheck());
+        HostRuleTestRunner.register(new HarvestHostCheck());
     }
 
     public void postInit(FMLPostInitializationEvent event) {}

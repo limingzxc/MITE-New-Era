@@ -7,6 +7,15 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      run_runtime_checks:
+        description: Run dedicated-server and Xvfb client checks (Minecraft EULA acceptance required)
+        type: boolean
+        default: false
+      accept_minecraft_eula:
+        description: I accept https://www.minecraft.net/eula for the isolated test servers
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,13 +47,53 @@ jobs:
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
 
-      - name: Initialize workspace and build
-        run: ./gradlew --no-daemon --console=plain setupCIWorkspace build
+      - name: Initialize workspace
+        run: ./gradlew --no-daemon --console=plain setupCIWorkspace
+
+      - name: Build and verify fresh test evidence
+        run: python3 scripts/verify_delivery.py unit --timeout 900
 
       - name: Verify review tooling and documentation
         run: |
           python3 scripts/test_review_tools.py -v
+          python3 scripts/test_verify_delivery.py -v
           python3 scripts/check_docs.py --check-anchors --report build/reports/docs/links.json
+
+      - name: Check runtime-test prerequisites
+        if: github.event_name == 'workflow_dispatch' && inputs.run_runtime_checks
+        run: |
+          if [ '${{ inputs.accept_minecraft_eula }}' != 'true' ]; then
+            echo 'Runtime checks requested without Minecraft EULA acceptance.' >&2
+            exit 1
+          fi
+          mkdir -p run/host-tests-runServer run/host-tests-runObfServer
+          printf 'eula=true\n' > run/host-tests-runServer/eula.txt
+          printf 'eula=true\n' > run/host-tests-runObfServer/eula.txt
+
+      - name: Verify dedicated servers and required-injection diagnostics
+        if: github.event_name == 'workflow_dispatch' && inputs.run_runtime_checks
+        run: |
+          python3 scripts/verify_delivery.py server-dev --timeout 300
+          python3 scripts/verify_delivery.py server-obf --timeout 600
+          python3 scripts/verify_delivery.py mixin-failure --timeout 300
+
+      - name: Verify client startup with a virtual display
+        if: github.event_name == 'workflow_dispatch' && inputs.run_runtime_checks
+        run: |
+          xvfb-run -a python3 scripts/verify_delivery.py client-dev --timeout 600
+          xvfb-run -a python3 scripts/verify_delivery.py client-obf --timeout 600
+
+      - name: Upload version-bound execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mitenewera-execution-evidence
+          path: |
+            build/reports/delivery/
+            build/test-results/host/
+            build/test-results/client/
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Upload JUnit reports
         if: always()

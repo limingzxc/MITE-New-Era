@@ -10,16 +10,20 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
+import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules;
+import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
+
 /** One attached owner for player state introduced by the lifecycle foundation. */
 public final class PlayerState implements IExtendedEntityProperties {
 
     public static final String PROPERTY_KEY = "mitenewera.player_state";
     public static final String NBT_KEY = "mitenewera.player_state";
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final int INITIAL_CAPACITY = 6;
-    public static final int NUTRIENT_CAPACITY = 160000;
+    public static final int NUTRIENT_CAPACITY = LongTermNutritionRules.NUTRIENT_CAPACITY;
 
     private Entity owner;
+    private int rawXp;
     private int satiation = INITIAL_CAPACITY;
     private int nutrition = INITIAL_CAPACITY;
     private float hunger;
@@ -58,6 +62,20 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public Entity getOwner() {
         return owner;
+    }
+
+    public int getRawXp() {
+        return rawXp;
+    }
+
+    /** Computes before committing; rejected XP changes cannot partly alter food or experience. */
+    public ProgressionRules.ExperienceChange changeExperience(int delta, boolean creative, float health) {
+        ProgressionRules.ExperienceChange change = ProgressionRules
+            .changeExperience(rawXp, delta, creative, health, satiation, nutrition);
+        rawXp = change.getRawXp();
+        satiation = change.getSatiation();
+        nutrition = change.getNutrition();
+        return change;
     }
 
     public int getSatiation() {
@@ -104,6 +122,27 @@ public final class PlayerState implements IExtendedEntityProperties {
         return resistanceTier;
     }
 
+    /** Immutable projection of this owner, including the persisted hysteresis tier. */
+    public LongTermNutritionRules.State getLongTermNutritionState() {
+        return nutritionState(protein, essentialFat, phytonutrients, insulinResistance, resistanceTier);
+    }
+
+    /** Explicit FoodStats phase; no tick subscriber calls this until the full metabolism path is integrated. */
+    public LongTermNutritionRules.Update advanceNutritionUpdate(boolean creative) {
+        LongTermNutritionRules.Update result = LongTermNutritionRules
+            .advanceUpdate(getLongTermNutritionState(), creative);
+        commitNutrition(result.getState());
+        return result;
+    }
+
+    /** Called once by a future successful intake commit; effect requests are returned, never silently applied. */
+    public LongTermNutritionRules.IntakeResult applyNutritionIntake(LongTermNutritionRules.Intake intake) {
+        LongTermNutritionRules.IntakeResult result = LongTermNutritionRules
+            .applyIntake(getLongTermNutritionState(), intake);
+        commitNutrition(result.getState());
+        return result;
+    }
+
     public long getLastSkillLearningDay() {
         return lastSkillLearningDay;
     }
@@ -120,6 +159,7 @@ public final class PlayerState implements IExtendedEntityProperties {
     public NBTTagCompound toNBT() {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("schemaVersion", CURRENT_SCHEMA_VERSION);
+        tag.setInteger("rawXp", rawXp);
         tag.setInteger("satiation", satiation);
         tag.setInteger("nutrition", nutrition);
         tag.setFloat("hunger", hunger);
@@ -145,12 +185,22 @@ public final class PlayerState implements IExtendedEntityProperties {
     public void readFromNBT(NBTTagCompound tag) {
         if (tag == null) throw new IllegalArgumentException("Player state is missing");
         int schemaVersion = tag.getInteger("schemaVersion");
-        if (schemaVersion != CURRENT_SCHEMA_VERSION) {
+        if (schemaVersion != 1 && schemaVersion != CURRENT_SCHEMA_VERSION) {
             throw new IllegalArgumentException("Unsupported player-state schema version: " + schemaVersion);
         }
         // Validate the entire envelope before writing any live state. Missing or
         // wrongly typed fields must not silently reset existing progress to zero.
         requireTag(tag, "schemaVersion", 3);
+        // Schema 1 never owned XP. Its explicit migration starts at zero and
+        // deliberately does not infer MITE XP from vanilla's unrelated fields.
+        int loadedRawXp = 0;
+        if (schemaVersion >= 2) {
+            requireTag(tag, "rawXp", 3);
+            loadedRawXp = tag.getInteger("rawXp");
+            if (loadedRawXp < ProgressionRules.MIN_RAW_XP) {
+                throw new IllegalArgumentException("Player-state raw XP is below the supported minimum");
+            }
+        }
         for (String key : new String[] { "satiation", "nutrition", "protein", "essentialFat", "phytonutrients",
             "insulinResistance", "resistanceTier" }) {
             requireTag(tag, key, 3);
@@ -175,17 +225,21 @@ public final class PlayerState implements IExtendedEntityProperties {
             if (skillId.isEmpty()) throw new IllegalArgumentException("Empty player-state skill id");
             loadedSkills.add(skillId);
         }
+        // Validate range and historical tier together before changing even unrelated XP or food fields.
+        LongTermNutritionRules.State loadedNutrition = nutritionState(
+            tag.getInteger("protein"),
+            tag.getInteger("essentialFat"),
+            tag.getInteger("phytonutrients"),
+            tag.getInteger("insulinResistance"),
+            tag.getInteger("resistanceTier"));
+        rawXp = loadedRawXp;
         satiation = tag.getInteger("satiation");
         nutrition = tag.getInteger("nutrition");
         hunger = tag.getFloat("hunger");
         nutritionOnlyHunger = tag.getFloat("nutritionOnlyHunger");
         healProgress = tag.getFloat("healProgress");
         starveProgress = tag.getFloat("starveProgress");
-        protein = tag.getInteger("protein");
-        essentialFat = tag.getInteger("essentialFat");
-        phytonutrients = tag.getInteger("phytonutrients");
-        insulinResistance = tag.getInteger("insulinResistance");
-        resistanceTier = tag.getInteger("resistanceTier");
+        commitNutrition(loadedNutrition);
         lastSkillLearningDay = tag.getLong("lastSkillLearningDay");
         skillIds.clear();
         skillIds.addAll(loadedSkills);
@@ -203,6 +257,9 @@ public final class PlayerState implements IExtendedEntityProperties {
             return;
         }
         // Be explicit even if another mod already touched the destination state.
+        // Full R196 death/respawn XP settlement belongs to E03; the opt-in
+        // progression bridge currently starts the respawn owner at zero.
+        rawXp = 0;
         satiation = INITIAL_CAPACITY;
         nutrition = INITIAL_CAPACITY;
         hunger = 0;
@@ -234,14 +291,28 @@ public final class PlayerState implements IExtendedEntityProperties {
     }
 
     public void setLongTermNutrition(int protein, int essentialFat, int phytonutrients) {
-        this.protein = protein;
-        this.essentialFat = essentialFat;
-        this.phytonutrients = phytonutrients;
+        commitNutrition(nutritionState(protein, essentialFat, phytonutrients, insulinResistance, resistanceTier));
     }
 
     public void setInsulinResistance(int value, int tier) {
-        insulinResistance = value;
-        resistanceTier = tier;
+        commitNutrition(nutritionState(protein, essentialFat, phytonutrients, value, tier));
+    }
+
+    private static LongTermNutritionRules.State nutritionState(int protein, int essentialFat, int phytonutrients,
+        int resistance, int tier) {
+        LongTermNutritionRules.ResistanceTier[] tiers = LongTermNutritionRules.ResistanceTier.values();
+        if (tier < 0 || tier >= tiers.length)
+            throw new IllegalArgumentException("Invalid stored resistance tier: " + tier);
+        return new LongTermNutritionRules.State(protein, essentialFat, phytonutrients, resistance, tiers[tier]);
+    }
+
+    private void commitNutrition(LongTermNutritionRules.State state) {
+        protein = state.getProtein();
+        essentialFat = state.getEssentialFat();
+        phytonutrients = state.getPhytonutrients();
+        insulinResistance = state.getInsulinResistance();
+        resistanceTier = state.getResistanceTier()
+            .ordinal();
     }
 
     public void setLastSkillLearningDay(long day) {

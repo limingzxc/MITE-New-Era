@@ -14,6 +14,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.item.HighDurabilityHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
+import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -104,6 +105,9 @@ public final class PlayerStateModule {
                 newState.copyForClone(
                     oldState,
                     event.wasDeath ? PlayerState.CloneKind.DEATH : PlayerState.CloneKind.DIMENSION_CHANGE);
+                if (ProgressionBridge.isEnabled()) {
+                    ProgressionBridge.projectVanillaFields(event.entityPlayer, newState);
+                }
                 syncIfServerPlayer(event.entityPlayer);
             }
         }

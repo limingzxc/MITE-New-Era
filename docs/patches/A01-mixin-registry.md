@@ -8,6 +8,12 @@
 | A01-CLI-001 | `net.minecraft.client.Minecraft.startGame()V` | HEAD，记录 `client-startGame-head`，Mixin `require=1` | Early / 仅客户端 | 配置 required=true 且注入点 require=1；目标/注入点失配应由启动错误报告 | 无 Forge 事件拦截或行为改写 | A01-01 JVM 配置/诊断断言；开发/重混淆客户端真实显示/主菜单smoke各1/1通过；待人工审核 |
 | A02-NET-001 | `net.minecraft.network.PacketBuffer.writeItemStackToBuffer(ItemStack)V` | 将 `ItemStack.getItemDamage()I` 调用重定向至 aux 编码桥，Mixin `require=1` | Early / common（客户端及服务端） | 配置 required=true 且重定向 require=1；失配应由启动错误报告。桥仅读取 `ITransportAuxItem` 标记者并检查 signed-short 范围；普通物品仍取原 `getItemDamage()` | 不替换读路径，不改包长度/格式；未改变 Forge 事件 | A02-01 标记/普通栈边界单测；双端 S2F/S30→C0E→S32 仍待运行宿主验证 |
 | A01-FAIL-001 | `net.minecraft.server.MinecraftServer.mitenewera$missingRequiredTarget`（故意不存在） | HEAD，`remap=false`、`require=1` | Early / 仅显式演练的专服 | 唯一 early loader 在 `mitenewera.verifyMixinFailure=true` 且物理 SERVER 时追加；默认/客户端不选择。期望启动因缺失目标明确失败 | 不进入正常游戏；不改变正常列表 | 列表选择回归；本批隔离专服以指定probe/缺失目标/InvalidInjectionException明确失败，预期失败验证通过；待人工审核 |
+| C01-REPAIR-001 | `ContainerRepair.updateRepairOutput()V` | HEAD，带取消，`require=1`；任一输入为 `IRejectVanillaRepair` 时清空输出/费用 | Early / common | required配置；按显式物品类型保护，不按NBT猜测身份 | 保护物品提前拒绝尚未实现的铁砧修理/附魔/命名；普通物品原路径保留 | C01-02 单元与真实容器夹具；当前结果见验收卡 |
+| B01-XP-001 | `EntityPlayer.addExperience(int)V` | HEAD，带取消，`require=1`；显式启用且服务端时调用权威经验入口 | Early / common | 默认关闭，`mitenewera.enableProgressionBridge=true` 仅实验；失配启动失败 | 替换该经验入口；等级写入口、死亡和HUD仍另验 | B01-02 同版专服夹具；范围见验收卡 |
+| B01-CAP-001 | `EntityLivingBase.getMaxHealth()F` | HEAD，带返回取消，`require=1`；显式启用且玩家时返回等级容量 | Early / common | 非玩家及默认关闭仍走原路径 | 实验玩家容量来自rawXp，不改怪物属性 | B01-02 真实玩家容量边界与升级/降级夹具 |
+| B01-XP-002 | `EntityPlayer.addExperienceLevel(int)V` | HEAD，带取消，`require=1`；实验启用时独立等级写入取消并WARN | Early / common | 默认关闭；拒绝正负等级写入 | 仅保护权威字段；费用产物路径尚未改道，不可作为可玩进度链 | B01-02 真实正负level写入不改权威 |
+| B01-XP-003 | `EntityPlayer.readEntityFromNBT(NBTTagCompound)V` | RETURN，`require=1`；扩展属性已加载后重建原版经验投影 | Early / common | 默认关闭；启用时rawXp唯一来源 | 不从原版经验字段回算 | B01-02 真实Entity NBT读回打乱的原版字段 |
+| A03-CLONE-001 | `EntityPlayer.clonePlayer(EntityPlayer,boolean)V` | HEAD预复制本模组状态；仅重定向扩展属性map赋值以建立副本，`require=1` | Early / common | 默认即保护本模组状态独立；不改其他mod属性对象身份 | 保留原版Clone事件和其他属性init；原版生命复制前准备等级容量 | A03-02 真实clonePlayer与第三方属性哨兵；当前结果见验收卡 |
 
 ## 已知限制
 

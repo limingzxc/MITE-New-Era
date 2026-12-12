@@ -107,6 +107,27 @@ public class A01MixinBootstrapTest {
     }
 
     @Test
+    public void protectedAnvilAndProgressionPatchesStayCommonAndEarly() throws ReflectiveOperationException {
+        for (Mixins patch : new Mixins[] { Mixins.C01_PROTECTED_ANVIL_INPUTS, Mixins.B01_PROGRESSION_BRIDGE }) {
+            AbstractBuilder builder = patch.getBuilder();
+            assertEquals("EARLY", readField(builder, "phase").toString());
+            assertTrue(readList(builder, "serverClasses").isEmpty());
+            assertTrue(readList(builder, "clientClasses").isEmpty());
+        }
+    }
+
+    @Test
+    public void protectedAnvilInjectionIsRequiredAndCancelable() throws ReflectiveOperationException {
+        org.spongepowered.asm.mixin.injection.Inject injection = com.github.limingzxc.mitenewera.mixins.inventory.MixinContainerRepair_ProtectedItems.class
+            .getDeclaredMethod(
+                "mitenewera$rejectUnimplementedRepair",
+                org.spongepowered.asm.mixin.injection.callback.CallbackInfo.class)
+            .getAnnotation(org.spongepowered.asm.mixin.injection.Inject.class);
+        assertEquals(1, injection.require());
+        assertTrue(injection.cancellable());
+    }
+
+    @Test
     public void requiredMixinsDeclareExactlyOneInjectionPerTarget() throws ReflectiveOperationException {
         org.spongepowered.asm.mixin.injection.Inject serverInject = com.github.limingzxc.mitenewera.mixins.server.MixinMinecraftServer_A01StartupProbe.class
             .getDeclaredMethod(

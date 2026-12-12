@@ -4,6 +4,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.github.limingzxc.mitenewera.item.repair.IRejectVanillaRepair;
+
 /**
  * Item adapter for tools whose real damage does not fit in ItemStack's short aux field.
  *
@@ -13,7 +15,7 @@ import net.minecraft.nbt.NBTTagCompound;
  * an NBT int. This class is a technical sample only; it does not apply MITE damage rules.
  * </p>
  */
-public class HighDurabilityItem extends Item implements ITransportAuxItem {
+public class HighDurabilityItem extends Item implements ITransportAuxItem, IRejectVanillaRepair {
 
     public static final String AUXILIARY_DATA_KEY = "MNEAuxiliaryData";
 
