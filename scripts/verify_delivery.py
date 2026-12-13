@@ -30,10 +30,11 @@ MODES = {
                       "build/test-results/host", "TEST-runServer.xml"),
 }
 HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
-            "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "F01-world-clock-host",
+            "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "C01-03-copper-material-items", "F01-world-clock-host",
             "A03-02-real-player-clone", "B03-02-nutrition-persistence",
             "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
-            "A03-03-corrupt-player-state-load"}
+            "A03-03-corrupt-player-state-load", "C02-01-furnace-output-pickup", "C01-04-gravel-material-items",
+            "C01-05-gravel-item-metadata"}
 
 
 def sha256(path: Path) -> str:
@@ -64,16 +65,19 @@ def inspect_reports(paths: list[Path], required_ids: set[str] | None = None) -> 
         if tree.tag != "testsuite":
             raise ValueError(f"Expected a testsuite report: {path}")
         cases = tree.findall("testcase")
-        count = int(tree.attrib.get("tests", "0"))
+        counters = {key: int(tree.attrib.get(key, "0")) for key in totals}
+        if any(value < 0 for value in counters.values()):
+            raise ValueError(f"Negative test report counter: {path}: {counters}")
+        count = counters["tests"]
         if count <= 0 or count != len(cases):
             raise ValueError(f"Empty or inconsistent testcase count: {path}")
+        if any(counters[key] for key in ("failures", "errors", "skipped")):
+            raise ValueError(f"Required tests failed or were skipped: {path}: {counters}")
         for key in totals:
-            totals[key] += int(tree.attrib.get(key, "0"))
+            totals[key] += counters[key]
         if any(case.find(tag) is not None for case in cases for tag in ("failure", "error", "skipped")):
             raise ValueError(f"Failed or skipped testcase: {path}")
         ids.update(case.attrib.get("name", "") for case in cases)
-    if any(totals[key] for key in ("failures", "errors", "skipped")):
-        raise ValueError(f"Required tests failed or were skipped: {totals}")
     if required_ids and not required_ids.issubset(ids):
         raise ValueError(f"Required test IDs are absent: {sorted(required_ids - ids)}")
     return totals

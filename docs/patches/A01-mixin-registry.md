@@ -17,6 +17,10 @@
 
 ## 已知限制
 
+C01-05 追加：common/Early 的 `item.MixinItem_GravelMetadata` 对实际声明于 `Item.getMetadata(int)` 的方法HEAD注入，仅原版砂砾物品返回2→2、其他→0；`block.MixinBlock_GravelItemMetadata` 对 `Block.damageDropped(int)` / `createStackedBlock(int)` 的HEAD仅对原版砂砾映射世界0/1/2到物品0/0/2。三个注入均`require=1`、可取消。Forge新增 `Block.getDrops(World,int,int,int,int,int)` 的RETURN使用`remap=false`、`require=1`，只将原版砂砾的原燧石候选damage恢复0，保留宿主抽样、数量、事件和其他物品。完整flint16及hasSubtypes在正式preInit配置；本轮没有接管随机掉落树。版本与验证见 [C01-05](../acceptance/C01-05.md)。
+
+C02-01 追加：`inventory.MixinContainer_FurnaceOutputPickup` 在 common/Early 对 `Container.slotClick(int,int,int,EntityPlayer)` HEAD 注入，`require=1`、可取消，并 shadow 原生拖拽状态。仅 exact `ContainerFurnace` 的 exact `SlotFurnace` 输出2、无拖拽会话、普通左右键、已持匹配普通非耐久可堆叠物品时接管；左整/右半按鼠标容量截断。实际取出仍调用原生 `decrStackSize` 和 `onPickupFromSlot`。制造/铁砧、子类输出和其他模式交回宿主；两端一致行为、实际夹具结果及边界见 [C02-01](../acceptance/C02-01.md)。
+
 A03-03 追加：`player.MixinEntity_PlayerStatePersistenceGuard` 在 common/Early 对 `Entity.readFromNBT(NBTTagCompound)V` 的 HEAD 预检本模组玩家状态、RETURN 检查失败隔离；在 `Entity.writeToNBT(NBTTagCompound)V` 的 HEAD 拒绝隔离实体输出，三个注入均 `require=1`。该边界位于 Forge 逐 IEEP 捕获异常之外，只验证本模组玩家状态，不接管其他实体或其他模组数据。真实开发/重混淆宿主及保存夹具结果以 [A03-03 验收卡](../acceptance/A03-03.md) 为准。
 
 - 两个 A01 注入是可移除的启动观测点，不改变玩法状态；`required=true` 用于尽早报告核心注入失配，不等于已证明开发/重混淆运行均可启动。

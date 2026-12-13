@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 import subprocess
+import re
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -88,6 +89,35 @@ class DeliveryVerificationTest(unittest.TestCase):
             self.assertEqual(1, verify_delivery.inspect_reports([path], {"x"})["tests"])
             with self.assertRaises(ValueError):
                 verify_delivery.inspect_reports([path], {"x", "missing"})
+
+    def test_failed_report_counters_cannot_cancel_across_reports(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            positive = root / "positive.xml"
+            negative = root / "negative.xml"
+            for counter in ("failures", "errors", "skipped"):
+                positive.write_text(
+                    f'<testsuite tests="1" {counter}="1"><testcase name="positive"/></testsuite>'
+                )
+                negative.write_text(
+                    f'<testsuite tests="1" {counter}="-1"><testcase name="negative"/></testsuite>'
+                )
+                for reports in ([positive, negative], [negative, positive]):
+                    with self.subTest(counter=counter, first=reports[0].stem), self.assertRaises(ValueError):
+                        verify_delivery.inspect_reports(reports)
+            for path in (positive, negative):
+                path.write_text(f'<testsuite tests="1"><testcase name="{path.stem}"/></testsuite>')
+            self.assertEqual(
+                {"tests": 2, "failures": 0, "errors": 0, "skipped": 0},
+                verify_delivery.inspect_reports([positive, negative], {"positive", "negative"}),
+            )
+
+    def test_direct_gradle_host_gate_requires_the_same_checks_as_delivery_verifier(self):
+        build = (Path(__file__).resolve().parents[1] / "build.gradle.kts").read_text(encoding="utf-8")
+        gate = re.search(r"check\(ids\.containsAll\(setOf\((.*?)\)\)\)", build, re.DOTALL)
+        self.assertIsNotNone(gate, "Direct Gradle host tasks must enforce required checks")
+        required = set(re.findall(r'"([^"\n]+)"', gate.group(1)))
+        self.assertSetEqual(verify_delivery.HOST_IDS, required)
 
     def test_unrelated_failure_and_stale_normal_report_do_not_pass_the_failure_drill(self):
         markers = "MixinMinecraftServer_A01RequiredFailureProbe mitenewera$missingRequiredTarget InvalidInjectionException"

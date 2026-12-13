@@ -109,7 +109,7 @@ public class A01MixinBootstrapTest {
     @Test
     public void protectedAnvilAndProgressionPatchesStayCommonAndEarly() throws ReflectiveOperationException {
         for (Mixins patch : new Mixins[] { Mixins.C01_PROTECTED_ANVIL_INPUTS, Mixins.B01_PROGRESSION_BRIDGE,
-            Mixins.A03_PLAYER_STATE_NBT_GUARD }) {
+            Mixins.A03_PLAYER_STATE_NBT_GUARD, Mixins.C02_FURNACE_OUTPUT_PICKUP, Mixins.C01_GRAVEL_ITEM_METADATA }) {
             AbstractBuilder builder = patch.getBuilder();
             assertEquals("EARLY", readField(builder, "phase").toString());
             assertTrue(readList(builder, "serverClasses").isEmpty());

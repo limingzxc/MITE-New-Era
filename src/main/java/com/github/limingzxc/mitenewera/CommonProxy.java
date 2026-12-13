@@ -1,6 +1,12 @@
 package com.github.limingzxc.mitenewera;
 
+import com.github.limingzxc.mitenewera.content.GravelItemMetadataHostCheck;
+import com.github.limingzxc.mitenewera.content.R196ContentItems;
+import com.github.limingzxc.mitenewera.content.R196ContentItemsHostCheck;
+import com.github.limingzxc.mitenewera.content.R196GravelItemContent;
+import com.github.limingzxc.mitenewera.content.R196GravelMaterialItemsHostCheck;
 import com.github.limingzxc.mitenewera.harvest.HarvestHostCheck;
+import com.github.limingzxc.mitenewera.inventory.FurnaceOutputPickupHostCheck;
 import com.github.limingzxc.mitenewera.item.HighDurabilityTestItems;
 import com.github.limingzxc.mitenewera.item.repair.VanillaRepairHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
@@ -25,6 +31,8 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         MiteNewEra.LOG.info("{} {} initializing", MiteNewEra.NAME, Tags.VERSION);
+        R196ContentItems.register();
+        R196GravelItemContent.configure();
         HighDurabilityTestItems.registerIfEnabled();
     }
 
@@ -33,6 +41,10 @@ public class CommonProxy {
         PlayerStateNetwork.registerServerHandlers();
         HostRuleTestRunner.register(new A01StartupHostCheck());
         HostRuleTestRunner.register(new VanillaRepairHostCheck());
+        HostRuleTestRunner.register(new R196ContentItemsHostCheck());
+        HostRuleTestRunner.register(new R196GravelMaterialItemsHostCheck());
+        HostRuleTestRunner.register(new GravelItemMetadataHostCheck());
+        HostRuleTestRunner.register(new FurnaceOutputPickupHostCheck());
         HostRuleTestRunner.register(new ProgressionHostCheck());
         HostRuleTestRunner.register(new WorldClockHostCheck());
         HostRuleTestRunner.register(new PlayerCloneHostCheck());

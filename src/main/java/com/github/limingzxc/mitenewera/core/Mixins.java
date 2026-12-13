@@ -33,6 +33,14 @@ public enum Mixins implements IMixins {
         .addCommonMixins("inventory.MixinContainerRepair_ProtectedItems")
         .setPhase(Phase.EARLY)),
 
+    C02_FURNACE_OUTPUT_PICKUP(new MixinBuilder("C02 native furnace output partial pickup")
+        .addCommonMixins("inventory.MixinContainer_FurnaceOutputPickup")
+        .setPhase(Phase.EARLY)),
+
+    C01_GRAVEL_ITEM_METADATA(new MixinBuilder("C01 gravel item subtype through pickup and placement")
+        .addCommonMixins("item.MixinItem_GravelMetadata", "block.MixinBlock_GravelItemMetadata")
+        .setPhase(Phase.EARLY)),
+
     B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 opt-in progression bridge")
         .addCommonMixins(
             "player.MixinEntityPlayer_ProgressionBridge",

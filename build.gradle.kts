@@ -143,9 +143,13 @@ tasks.withType<JavaExec>().configureEach {
             val cases = suite.getElementsByTagName("testcase")
             val ids = (0 until cases.length).map { (cases.item(it) as Element).getAttribute("name") }.toSet()
             check(ids.containsAll(setOf("A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
-                "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "F01-world-clock-host",
+                "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "C01-03-copper-material-items", "F01-world-clock-host",
+                "C02-01-furnace-output-pickup",
+                "C01-04-gravel-material-items",
+                "C01-05-gravel-item-metadata",
                 "A03-02-real-player-clone", "B03-02-nutrition-persistence",
-                "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter"))) {
+                "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
+                "A03-03-corrupt-player-state-load"))) {
                 "Required Forge host check is missing: $ids"
             }
         }

@@ -6,10 +6,16 @@ import java.util.Collections;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.util.StatCollector;
 
 import org.lwjgl.opengl.Display;
 
 import com.github.limingzxc.mitenewera.MiteNewEra;
+import com.github.limingzxc.mitenewera.content.R196ContentItems;
 import com.github.limingzxc.mitenewera.diagnostics.A01MixinDiagnostics;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
@@ -74,6 +80,23 @@ public final class ClientStartupSmoke {
                     .contains("server-run-head")) {
                     throw new AssertionError("Main-menu smoke unexpectedly observed a server startup probe");
                 }
+                verifyMaterialPresentation(R196ContentItems.copperIngot());
+                verifyMaterialPresentation(R196ContentItems.copperNugget());
+                for (String name : new String[] { "silver_nugget", "mithril_nugget", "adamantium_nugget",
+                    "flint_fragment", "obsidian_fragment", "emerald_shard", "diamond_shard", "quartz_shard" }) {
+                    verifyMaterialPresentation(R196ContentItems.requireItem(name));
+                }
+                FurnaceOutputPickupClientCheck.verify();
+                if (Items.flint.getItemStackLimit() != 16 || !Item.getItemFromBlock(Blocks.gravel)
+                    .getHasSubtypes()
+                    || Item.getItemFromBlock(Blocks.gravel)
+                        .getMetadata(1) != 0
+                    || Item.getItemFromBlock(Blocks.gravel)
+                        .getMetadata(2) != 2
+                    || Blocks.gravel.damageDropped(1) != 0
+                    || Blocks.gravel.damageDropped(2) != 2) {
+                    throw new AssertionError("C01-05 client gravel metadata/flint stack contract differs");
+                }
             }
         };
         HostRuleTestRunner.Report report = HostRuleTestRunner.runChecks(Collections.singletonList(startup), null);
@@ -93,6 +116,19 @@ public final class ClientStartupSmoke {
             throw new IllegalStateException("Could not preserve client-smoke evidence", failure);
         } finally {
             minecraft.shutdown();
+        }
+    }
+
+    private static void verifyMaterialPresentation(Item item) {
+        if (item.getCreativeTab() != CreativeTabs.tabMaterials) {
+            throw new AssertionError("Material missing from the creative materials tab: " + item.getUnlocalizedName());
+        }
+        String key = item.getUnlocalizedName() + ".name";
+        if (key.equals(StatCollector.translateToLocal(key))) {
+            throw new AssertionError("Material name is missing: " + key);
+        }
+        if (item.getIconFromDamage(0) == null) {
+            throw new AssertionError("Material icon was not loaded: " + item.getUnlocalizedName());
         }
     }
 }

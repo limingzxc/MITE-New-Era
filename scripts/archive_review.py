@@ -87,17 +87,48 @@ def read_stable(path: Path) -> tuple[bytes, dict]:
 
 
 def xml_result(payloads: list[bytes]) -> dict:
+    """Validate every flat JUnit suite; totals cannot mask an empty or failed suite."""
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+    failed = False
     try:
         for data in payloads:
             tree = ElementTree.fromstring(data)
-            suites = [tree] if tree.tag == "testsuite" else list(tree.iter("testsuite"))
+            if tree.tag == "testsuite":
+                suites = [tree]
+            elif tree.tag == "testsuites":
+                suites = list(tree)
+                if any(suite.tag != "testsuite" for suite in suites):
+                    raise ValueError("testsuites must contain direct testsuite elements")
+            else:
+                raise ValueError(f"Unsupported report root: {tree.tag}")
             if not suites:
                 raise ValueError("No testsuite elements")
+            report_totals = {field: 0 for field in totals}
             for suite in suites:
+                if "tests" not in suite.attrib:
+                    raise ValueError("testsuite must declare its tests count")
+                counts = {field: int(suite.attrib.get(field, "0")) for field in totals}
+                if any(count < 0 for count in counts.values()):
+                    raise ValueError("testsuite counts must be nonnegative")
+                if any(element is not suite and element.tag == "testsuite" for element in suite.iter()):
+                    raise ValueError("Nested testsuite elements are unsupported")
+                if counts["tests"] != len(suite.findall("testcase")):
+                    raise ValueError("testsuite tests count differs from its direct testcase count")
+                if (counts["tests"] == 0 or any(counts[field] for field in ("failures", "errors", "skipped"))
+                        or any(element.tag in {"failure", "error", "skipped"} for element in suite.iter())):
+                    failed = True
+                for field, count in counts.items():
+                    report_totals[field] += count
+                    totals[field] += count
+            if tree.tag == "testsuites":
                 for field in totals:
-                    totals[field] += int(suite.attrib.get(field, "0"))
-        passed = totals["tests"] > 0 and not any(totals[key] for key in ("failures", "errors", "skipped"))
+                    if field in tree.attrib:
+                        summary = int(tree.attrib[field])
+                        if summary < 0:
+                            raise ValueError("testsuites summary counts must be nonnegative")
+                        if summary != report_totals[field]:
+                            raise ValueError(f"testsuites summary {field} differs from direct suite totals")
+        passed = totals["tests"] > 0 and not failed
         return {"status": "report_passed" if passed else "report_failed", **totals}
     except (ElementTree.ParseError, ValueError) as error:
         return {"status": "invalid_report", "error": str(error)}
