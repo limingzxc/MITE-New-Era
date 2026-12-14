@@ -49,10 +49,22 @@ public class EnchantmentBudgetCheckoutTest {
 
     @Test
     public void emptySequenceKeepsTheBudgetAndRequestsNothing() {
-        check(checkout.decideRegular(2, 2500, 0.1, Collections.emptyIterator()), 0, 20, false, 2500,
-            Outcome.NO_ENCHANTMENTS, 0);
-        check(checkout.decideRegular(2, 2499, 0.1, Collections.emptyIterator()), 0, 20, false, 2500,
-            Outcome.INSUFFICIENT_RAW_XP, 0);
+        check(
+            checkout.decideRegular(2, 2500, 0.1, Collections.emptyIterator()),
+            0,
+            20,
+            false,
+            2500,
+            Outcome.NO_ENCHANTMENTS,
+            0);
+        check(
+            checkout.decideRegular(2, 2499, 0.1, Collections.emptyIterator()),
+            0,
+            20,
+            false,
+            2500,
+            Outcome.INSUFFICIENT_RAW_XP,
+            0);
     }
 
     @Test

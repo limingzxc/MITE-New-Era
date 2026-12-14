@@ -27,11 +27,17 @@ public class TradeListUseTest {
         assertEquals(3, offers.size());
         assertOffer(offers.get(0), 6, 7);
         assertOffer(offers.get(1), 7, 7);
-        assertTrue(offers.get(1).isDisabled());
+        assertTrue(
+            offers.get(1)
+                .isDisabled());
         assertOffer(offers.get(2), 2, 5);
         assertTimer(after, 40, false);
         assertThrows(UnsupportedOperationException.class, () -> offers.set(1, shared));
-        assertOffer(before.getOffers().get(1), 6, 7);
+        assertOffer(
+            before.getOffers()
+                .get(1),
+            6,
+            7);
         assertTimer(before, 0, false);
     }
 
@@ -40,14 +46,23 @@ public class TradeListUseTest {
         TradeListRestockFlow start = idle(TradeUses.fresh(), TradeUses.restore(6, 7));
         UseResult last = start.tryUse(1, true);
         assertTrue(last.wasUsed());
-        TradeListRestockFlow pending = last.getState().tick(false, null);
+        TradeListRestockFlow pending = last.getState()
+            .tick(false, null);
         for (int attempt = 0; attempt < 2; attempt++) {
             UseResult retry = pending.tryUse(1, true);
             assertFalse(retry.wasUsed());
             pending = retry.getState();
             assertTimer(pending, 39, false);
-            assertOffer(pending.getOffers().get(0), 0, 7);
-            assertOffer(pending.getOffers().get(1), 7, 7);
+            assertOffer(
+                pending.getOffers()
+                    .get(0),
+                0,
+                7);
+            assertOffer(
+                pending.getOffers()
+                    .get(1),
+                7,
+                7);
         }
     }
 
@@ -57,22 +72,42 @@ public class TradeListUseTest {
         UseResult first = start.tryUse(0, false);
         assertTrue(first.wasUsed());
         assertTimer(first.getState(), 0, false);
-        assertOffer(first.getState().getOffers().get(0), 2, 3);
+        assertOffer(
+            first.getState()
+                .getOffers()
+                .get(0),
+            2,
+            3);
 
-        UseResult match = first.getState().tryUse(1, true);
+        UseResult match = first.getState()
+            .tryUse(1, true);
         assertTrue(match.wasUsed());
-        TradeListRestockFlow pending = match.getState().tick(false, null);
+        TradeListRestockFlow pending = match.getState()
+            .tick(false, null);
         UseResult second = pending.tryUse(0, false);
         assertTrue(second.wasUsed());
         TradeListRestockFlow retained = second.getState();
         assertTimer(retained, 39, false);
-        assertOffer(retained.getOffers().get(0), 3, 3);
-        assertOffer(retained.getOffers().get(1), 1, 7);
+        assertOffer(
+            retained.getOffers()
+                .get(0),
+            3,
+            3);
+        assertOffer(
+            retained.getOffers()
+                .get(1),
+            1,
+            7);
 
         UseResult restart = retained.tryUse(1, true);
         assertTrue(restart.wasUsed());
         assertTimer(restart.getState(), 40, false);
-        assertOffer(restart.getState().getOffers().get(1), 2, 7);
+        assertOffer(
+            restart.getState()
+                .getOffers()
+                .get(1),
+            2,
+            7);
         assertTimer(retained, 39, false);
     }
 
@@ -103,9 +138,17 @@ public class TradeListUseTest {
         assertTimer(next, 0, false);
         assertEquals(offers, next.getOffers());
         assertEquals(4, draws.count);
-        assertOffer(paused.getOffers().get(1), 7, 7);
+        assertOffer(
+            paused.getOffers()
+                .get(1),
+            7,
+            7);
         assertTimer(sale.getState(), 40, false);
-        assertOffer(start.getOffers().get(1), 6, 7);
+        assertOffer(
+            start.getOffers()
+                .get(1),
+            6,
+            7);
     }
 
     private static TradeListRestockFlow idle(TradeUses... offers) {
