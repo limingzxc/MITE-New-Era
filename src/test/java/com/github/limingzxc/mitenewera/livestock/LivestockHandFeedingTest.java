@@ -51,7 +51,9 @@ public class LivestockHandFeedingTest {
         assertFalse(before.isWell());
         LivestockHandFeeding result = LivestockHandFeeding.evaluate(species, food, before, true, true);
         assertEquals(0f, before.getFood(), 0f);
-        assertTrue(result.getWellness().isWell());
+        assertTrue(
+            result.getWellness()
+                .isWell());
         assertResult(result, .5f, .25f, .25f, OptionalInt.of(600));
     }
 
@@ -84,7 +86,9 @@ public class LivestockHandFeedingTest {
     public void missingHealthOnlyBlocksLove() {
         LivestockWellness before = new LivestockWellness(.125f, .75f, .5f);
         LivestockHandFeeding result = LivestockHandFeeding.evaluate(species, food, before, true, false);
-        assertTrue(result.getWellness().isWell());
+        assertTrue(
+            result.getWellness()
+                .isWell());
         assertResult(result, .625f, .75f, .5f, OptionalInt.empty());
     }
 
