@@ -51,10 +51,12 @@ public class EnchantmentCheckoutTest {
     public void invalidTiersCannotFallBackToAnAvailableOffer() {
         EnchantmentCheckout checkout = new EnchantmentCheckout(1, OTHER, REGULAR, 5, 0, 0);
         for (int tier : new int[] { -1, 0, 4, Integer.MAX_VALUE }) {
-            assertFalse(checkout.decide(tier, 700, false, true)
-                .isPresent());
-            assertFalse(checkout.decide(tier, 0, true, true)
-                .isPresent());
+            assertFalse(
+                checkout.decide(tier, 700, false, true)
+                    .isPresent());
+            assertFalse(
+                checkout.decide(tier, 0, true, true)
+                    .isPresent());
         }
     }
 
@@ -64,10 +66,12 @@ public class EnchantmentCheckoutTest {
             EnchantmentCheckout checkout = new EnchantmentCheckout(24, OTHER, REGULAR, value, 0, 0);
             assertQuotes(checkout.getQuotes(), 0, 0, 0);
             for (int tier = 1; tier <= 3; tier++) {
-                assertFalse(checkout.decide(tier, 10000, false, true)
-                    .isPresent());
-                assertFalse(checkout.decide(tier, 0, true, true)
-                    .isPresent());
+                assertFalse(
+                    checkout.decide(tier, 10000, false, true)
+                        .isPresent());
+                assertFalse(
+                    checkout.decide(tier, 0, true, true)
+                        .isPresent());
             }
         }
     }
