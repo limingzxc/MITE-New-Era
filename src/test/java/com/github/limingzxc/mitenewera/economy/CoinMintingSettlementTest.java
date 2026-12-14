@@ -53,8 +53,9 @@ public class CoinMintingSettlementTest {
     public void t3OneShortRejectsTheEntireBatchBeforeProgression() {
         assertRejected(Coin.SILVER, 3, 74);
         // A call to changeExperience, even with zero delta, would reject NaN.
-        assertFalse(CoinMintingSettlement.settle(Coin.SILVER, 3, 74, Float.NaN, 2, 5)
-            .isPresent());
+        assertFalse(
+            CoinMintingSettlement.settle(Coin.SILVER, 3, 74, Float.NaN, 2, 5)
+                .isPresent());
     }
 
     @Test
@@ -70,15 +71,18 @@ public class CoinMintingSettlementTest {
             .settle(Coin.ADAMANTIUM, 214748, Integer.MAX_VALUE, 20, 20, 20)
             .get();
         assertEquals(2147480000, settlement.getSpentXp());
-        assertEquals(3647, settlement.getExperienceChange()
-            .getRawXp());
+        assertEquals(
+            3647,
+            settlement.getExperienceChange()
+                .getRawXp());
         assertRejected(Coin.ADAMANTIUM, 214749, Integer.MAX_VALUE);
         assertRejected(Coin.COPPER, 858993460, 4);
     }
 
     private static void assertRejected(Coin coin, int count, int rawXp) {
-        assertFalse(CoinMintingSettlement.settle(coin, count, rawXp, 6, 6, 6)
-            .isPresent());
+        assertFalse(
+            CoinMintingSettlement.settle(coin, count, rawXp, 6, 6, 6)
+                .isPresent());
     }
 
     @Test
