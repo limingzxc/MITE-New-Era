@@ -50,9 +50,7 @@ public class EnchantmentBookCandidateTest {
 
     @Test
     public void emptyRegistriesNeverReadFactsOrAddEntries() {
-        ToIntFunction<Entry> unexpected = entry -> {
-            throw new AssertionError("Read a fact without a registration");
-        };
+        ToIntFunction<Entry> unexpected = entry -> { throw new AssertionError("Read a fact without a registration"); };
         assertTrue(fromRegistry(emptyList(), unexpected, unexpected).isEmpty());
         assertTrue(fromRegistry(asList(null, null, null), unexpected, unexpected).isEmpty());
     }
