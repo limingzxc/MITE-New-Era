@@ -25,6 +25,18 @@ public final class LivestockWellness {
         return value;
     }
 
+    public float getFood() {
+        return food;
+    }
+
+    public float getWater() {
+        return water;
+    }
+
+    public float getFreedom() {
+        return freedom;
+    }
+
     public boolean isWell() {
         return Math.min(food, Math.min(water, freedom)) >= WELLNESS_THRESHOLD;
     }
