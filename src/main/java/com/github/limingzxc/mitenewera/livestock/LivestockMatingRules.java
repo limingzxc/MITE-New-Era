@@ -30,7 +30,12 @@ public final class LivestockMatingRules {
      */
     public static Optional<Birth> tryMate(Parent first, Parent nearest, boolean sameAnimal, int taskUpdates,
         double distanceSquared) {
-        return tryMate(first, nearest, sameAnimal, taskUpdates, distanceSquared,
+        return tryMate(
+            first,
+            nearest,
+            sameAnimal,
+            taskUpdates,
+            distanceSquared,
             LivestockBreedingRules::afterSuccessfulBreeding);
     }
 

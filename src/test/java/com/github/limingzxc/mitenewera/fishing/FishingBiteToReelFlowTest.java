@@ -102,8 +102,8 @@ public class FishingBiteToReelFlowTest {
         assertEquals(worms, requests.rawWormsToConsume);
     }
 
-    private static final class Script extends Random implements FishingWaterRules.Environment,
-        FishingSpeciesRules.Environment {
+    private static final class Script extends Random
+        implements FishingWaterRules.Environment, FishingSpeciesRules.Environment {
 
         private static final long serialVersionUID = 1L;
         private final List<Object> reads = new ArrayList<>();

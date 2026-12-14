@@ -102,8 +102,9 @@ public class UnderworldOreBatchTest {
     private static void assertEmptyBatch(Resource resource, Kind kind, int offset, int gates) {
         Script script = new Script();
         script.miss(gates);
-        assertTrue(script.run(resource, kind, offset)
-            .isEmpty());
+        assertTrue(
+            script.run(resource, kind, offset)
+                .isEmpty());
     }
 
     private static void assertStart(Attempt start, int budget, int index, Column column, int y) {

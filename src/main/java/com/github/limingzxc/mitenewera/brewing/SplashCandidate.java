@@ -15,14 +15,10 @@ public final class SplashCandidate {
     }
 
     /** Returns the eligible timed effect without applying it or prescribing host evaluation order. */
-    public Optional<Result> applicableDuration(boolean badEffect, int positiveMatch, int amplifier, double effectiveness,
-        double distanceSquared, boolean directHit) {
-        Optional<Result> duration = SplashDurationFlow.calculate(
-            positiveMatch,
-            amplifier,
-            effectiveness,
-            distanceSquared,
-            directHit);
+    public Optional<Result> applicableDuration(boolean badEffect, int positiveMatch, int amplifier,
+        double effectiveness, double distanceSquared, boolean directHit) {
+        Optional<Result> duration = SplashDurationFlow
+            .calculate(positiveMatch, amplifier, effectiveness, distanceSquared, directHit);
         if (badEffect && blocksBadEffects) {
             return Optional.empty();
         }

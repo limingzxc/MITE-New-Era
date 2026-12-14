@@ -71,15 +71,22 @@ public class LivestockMatingRulesTest {
         for (LivestockBreedingRules species : LivestockBreedingRules.values()) {
             Parent left = new Parent(species, true, a);
             Parent right = new Parent(species, true, b);
-            assertBirth(LivestockMatingRules.tryMate(left, right, false, 60, 4).get());
-            assertBirth(LivestockMatingRules.tryMate(right, left, false, 60, 4).get());
+            assertBirth(
+                LivestockMatingRules.tryMate(left, right, false, 60, 4)
+                    .get());
+            assertBirth(
+                LivestockMatingRules.tryMate(right, left, false, 60, 4)
+                    .get());
         }
     }
 
     private void assertNoBirth(Parent left, Parent right, boolean sameAnimal, int updates, double distanceSquared) {
-        assertFalse(LivestockMatingRules.tryMate(left, right, sameAnimal, updates, distanceSquared).isPresent());
-        assertFalse(LivestockMatingRules.tryMate(left, right, sameAnimal, updates, distanceSquared, this::recordBirth)
-            .isPresent());
+        assertFalse(
+            LivestockMatingRules.tryMate(left, right, sameAnimal, updates, distanceSquared)
+                .isPresent());
+        assertFalse(
+            LivestockMatingRules.tryMate(left, right, sameAnimal, updates, distanceSquared, this::recordBirth)
+                .isPresent());
         assertEquals(0, calls);
     }
 
@@ -96,8 +103,20 @@ public class LivestockMatingRulesTest {
         assertEquals(16000, birth.getFirstParentAge());
         assertEquals(16000, birth.getSecondParentAge());
         assertEquals(-64000, birth.getYoungAge());
-        assertEquals(.375f, birth.getYoungCondition().getFood(), 0f);
-        assertEquals(.5f, birth.getYoungCondition().getWater(), 0f);
-        assertEquals(.625f, birth.getYoungCondition().getFreedom(), 0f);
+        assertEquals(
+            .375f,
+            birth.getYoungCondition()
+                .getFood(),
+            0f);
+        assertEquals(
+            .5f,
+            birth.getYoungCondition()
+                .getWater(),
+            0f);
+        assertEquals(
+            .625f,
+            birth.getYoungCondition()
+                .getFreedom(),
+            0f);
     }
 }
