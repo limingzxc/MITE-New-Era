@@ -14,6 +14,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.item.HighDurabilityHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
+import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridge;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
 
@@ -76,6 +77,18 @@ public final class PlayerStateModule {
     public static void resetServerState() {
         SERVER_TASKS.clear();
         LAST_SNAPSHOT_REQUEST.clear();
+    }
+
+    /** Send a fresh authority snapshot only when the client's energy gate changes. */
+    static void syncIfFoodEnergyChanged(PlayerState state, boolean previouslyAvailable) {
+        if (previouslyAvailable == state.hasFoodEnergy() || !(state.getOwner() instanceof EntityPlayerMP)
+            || !FoodStatsBridge.isEnabled()) return;
+        EntityPlayerMP player = (EntityPlayerMP) state.getOwner();
+        if (player.worldObj == null || player.worldObj.isRemote || get(player) != state) return;
+        if (!state.hasFoodEnergy() && !player.capabilities.allowFlying && player.isSprinting()) {
+            player.setSprinting(false);
+        }
+        if (player.playerNetServerHandler != null) PlayerStateNetwork.sendTo(player, state);
     }
 
     public static boolean allowSnapshotRequest(EntityPlayerMP player) {

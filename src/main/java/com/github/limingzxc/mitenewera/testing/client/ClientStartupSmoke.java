@@ -87,6 +87,7 @@ public final class ClientStartupSmoke {
                     verifyMaterialPresentation(R196ContentItems.requireItem(name));
                 }
                 FurnaceOutputPickupClientCheck.verify();
+                PlayerEnergyMovementClientCheck.verify();
                 if (Items.flint.getItemStackLimit() != 16 || !Item.getItemFromBlock(Blocks.gravel)
                     .getHasSubtypes()
                     || Item.getItemFromBlock(Blocks.gravel)

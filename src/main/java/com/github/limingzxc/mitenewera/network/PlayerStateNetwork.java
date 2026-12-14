@@ -72,7 +72,7 @@ public final class PlayerStateNetwork {
     }
 
     public static void sendTo(EntityPlayerMP player, PlayerState state) {
-        channel().sendTo(new PlayerStateSyncMessage(player.getEntityId(), player.dimension, state.toNBT()), player);
+        channel().sendTo(PlayerStateSyncMessage.snapshot(player.getEntityId(), player.dimension, state), player);
     }
 
     public static final class SnapshotRequestHandler implements IMessageHandler<SnapshotRequest, IMessage> {

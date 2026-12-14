@@ -58,6 +58,11 @@ public enum Mixins implements IMixins {
     /** B07 opt-in FoodStats bridge; the runtime property keeps vanilla worlds unchanged until review. */
     B07_FOOD_STATS_METABOLISM(new MixinBuilder("B07 opt-in server FoodStats metabolism bridge")
         .addCommonMixins("player.MixinFoodStats_Metabolism")
+        .setPhase(Phase.EARLY)),
+
+    B06_EMPTY_FOOD_MOVEMENT(new MixinBuilder("B06-09 empty-food movement slowdown and sprint gate")
+        .addCommonMixins("player.MixinEntityPlayer_EmptyFoodMovement", "player.MixinEntityLivingBase_SprintEnergy")
+        .addClientMixins("client.MixinEntityPlayerSP_SprintEnergy")
         .setPhase(Phase.EARLY));
 
     private final MixinBuilder builder;
