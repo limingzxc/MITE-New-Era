@@ -2,7 +2,7 @@ package com.github.limingzxc.mitenewera.player.combat;
 
 import java.util.EnumMap;
 
-/** COMBAT-005/013 for player XP drain. All equipment facts are supplied by the caller. */
+/** COMBAT-005/013 for player XP drain and shadow. All equipment facts are supplied by the caller. */
 public final class SilverXpResistance {
 
     private static final double TOTAL_COMPONENTS = 24.0;
@@ -79,6 +79,14 @@ public final class SilverXpResistance {
 
     public double getResistance() {
         return getCoverage() * RESISTANCE_FACTOR;
+    }
+
+    /** Returns the unrounded shadow increment for one application, without updating player state. */
+    public double shadowAmount(double amount) {
+        if (!Double.isFinite(amount) || amount < 0.0) {
+            throw new IllegalArgumentException("Shadow amount must be finite and nonnegative");
+        }
+        return amount * (1.0 - getResistance());
     }
 
     /** Returns the positive amount to deduct, or zero. No XP state is read or written. */
