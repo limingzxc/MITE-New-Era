@@ -21,13 +21,8 @@ public final class BookshelfQuote {
     public static BookshelfQuote forRegularItem(int lower, boolean aboveTablePassable, IntSupplier upper,
         TableType table, int enchantability, double firstOffset, double secondOffset) {
         BookshelfLayers shelves = BookshelfLayers.count(lower, aboveTablePassable, upper);
-        Quotes quotes = EnchantmentQuoteRules.quote(
-            shelves.getQuoteCount(),
-            table,
-            ItemKind.REGULAR,
-            enchantability,
-            firstOffset,
-            secondOffset);
+        Quotes quotes = EnchantmentQuoteRules
+            .quote(shelves.getQuoteCount(), table, ItemKind.REGULAR, enchantability, firstOffset, secondOffset);
         return new BookshelfQuote(shelves, quotes);
     }
 
