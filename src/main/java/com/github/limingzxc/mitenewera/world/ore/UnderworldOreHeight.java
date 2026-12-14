@@ -21,15 +21,19 @@ public final class UnderworldOreHeight {
     public static int sampleY(Kind kind, int offset, IntUnaryOperator nextInt) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(nextInt, "nextInt");
-        if (offset <= -LOW_HEIGHT || offset > FULL_HEIGHT - LOW_HEIGHT) {
-            throw new IllegalArgumentException("Low range must fit within the world height");
-        }
+        validateOffset(offset);
         if (offset == 0 || kind == Kind.NON_ORE) {
             return draw(nextInt, FULL_HEIGHT);
         }
         // WORLD-016 specifies 75% for other ores. The bucket numbering is a local convention.
         boolean low = kind == Kind.ADAMANTIUM || draw(nextInt, 4) < 3;
         return draw(nextInt, low ? LOW_HEIGHT + offset : FULL_HEIGHT);
+    }
+
+    static void validateOffset(int offset) {
+        if (offset <= -LOW_HEIGHT || offset > FULL_HEIGHT - LOW_HEIGHT) {
+            throw new IllegalArgumentException("Low range must fit within the world height");
+        }
     }
 
     private static int draw(IntUnaryOperator nextInt, int bound) {
