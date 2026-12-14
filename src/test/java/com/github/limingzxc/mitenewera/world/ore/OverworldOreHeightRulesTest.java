@@ -90,9 +90,9 @@ public class OverworldOreHeightRulesTest {
 
     @Test
     public void missingInputsFailBeforeAnyDraw() {
-        assertThrows(IllegalArgumentException.class, () -> OverworldOreHeightRules.sample(null, () -> {
-            throw new AssertionError("Unexpected draw");
-        }));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> OverworldOreHeightRules.sample(null, () -> { throw new AssertionError("Unexpected draw"); }));
         assertThrows(IllegalArgumentException.class, () -> OverworldOreHeightRules.sample(Resource.GOLD, null));
     }
 
@@ -125,14 +125,16 @@ public class OverworldOreHeightRulesTest {
     }
 
     private static void assertHeight(Resource resource, int expected, double... draws) {
-        PrimitiveIterator.OfDouble script = Arrays.stream(draws).iterator();
+        PrimitiveIterator.OfDouble script = Arrays.stream(draws)
+            .iterator();
         String label = resource + " " + Arrays.toString(draws);
         assertEquals(label, expected, OverworldOreHeightRules.sample(resource, script::nextDouble));
         assertFalse(label, script.hasNext());
     }
 
     private static void assertInvalid(Resource resource, double... draws) {
-        PrimitiveIterator.OfDouble script = Arrays.stream(draws).iterator();
+        PrimitiveIterator.OfDouble script = Arrays.stream(draws)
+            .iterator();
         assertThrows(
             IllegalArgumentException.class,
             () -> OverworldOreHeightRules.sample(resource, script::nextDouble));

@@ -15,6 +15,7 @@ public final class OverworldOreHeightRules {
     }
 
     public enum Resource {
+
         DIRT(32, 128, Distribution.HIGH),
         GRAVEL(24, 128, Distribution.HIGH),
         COAL(16, 96, Distribution.HIGH),

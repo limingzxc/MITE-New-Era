@@ -31,8 +31,18 @@ public class TradeUsesTest {
         }
         assertOffer(offer, 7, 7, true);
         assertOffer(offer.tryUse(), 7, 7, true);
-        assertOffer(TradeUses.restore(8, 7).tryUse(), 8, 7, true);
-        assertOffer(TradeUses.restore(2, 3).tryUse(), 3, 3, true);
+        assertOffer(
+            TradeUses.restore(8, 7)
+                .tryUse(),
+            8,
+            7,
+            true);
+        assertOffer(
+            TradeUses.restore(2, 3)
+                .tryUse(),
+            3,
+            3,
+            true);
     }
 
     @Test
@@ -69,9 +79,16 @@ public class TradeUsesTest {
     @Test
     public void maximumRepresentableLimitSucceedsButOverflowCannotWrap() {
         int max = Integer.MAX_VALUE;
-        TradeUses last = TradeUses.restore(max - 2, max - 2).restock(true, true, 2, new Draws(0, 0));
+        TradeUses last = TradeUses.restore(max - 2, max - 2)
+            .restock(true, true, 2, new Draws(0, 0));
         assertOffer(last, max - 2, max, false);
-        assertOffer(last.tryUse().tryUse().tryUse(), max, max, true);
+        assertOffer(
+            last.tryUse()
+                .tryUse()
+                .tryUse(),
+            max,
+            max,
+            true);
         TradeUses tooLarge = TradeUses.restore(max - 1, max - 1);
         Draws minimum = new Draws(0, 0);
         assertThrows(ArithmeticException.class, () -> tooLarge.restock(true, true, 2, minimum));
@@ -113,10 +130,16 @@ public class TradeUsesTest {
     @Test
     public void onlyEligibleOffersConsumeConsecutivePairsFromTheSameSource() {
         Draws draws = new Draws(0, 1, 5, 3);
-        TradeUses first = TradeUses.restore(7, 7).restock(true, true, 3, draws);
+        TradeUses first = TradeUses.restore(7, 7)
+            .restock(true, true, 3, draws);
         assertOffer(first, 7, 10, false);
         assertOffer(first.restock(true, true, 3, draws), 7, 10, false);
-        assertOffer(TradeUses.restore(11, 11).restock(true, true, 3, draws), 11, 21, false);
+        assertOffer(
+            TradeUses.restore(11, 11)
+                .restock(true, true, 3, draws),
+            11,
+            21,
+            false);
         draws.assertExhausted();
     }
 

@@ -52,8 +52,11 @@ public class OrdinaryPortalRulesTest {
     public void p4CollidingDuringCooldownRefreshesTenWithoutRearming() {
         assertStep(OrdinaryPortalRules.step(80, 1, Contact.ELIGIBLE, true, false), 80, 10, false);
         Step first = OrdinaryPortalRules.step(0, 0, Contact.ELIGIBLE, true, true);
-        assertStep(OrdinaryPortalRules.step(first.getCounter(), first.getCooldown(), Contact.ELIGIBLE, true, true),
-            1, 10, false);
+        assertStep(
+            OrdinaryPortalRules.step(first.getCounter(), first.getCooldown(), Contact.ELIGIBLE, true, true),
+            1,
+            10,
+            false);
         assertStep(OrdinaryPortalRules.step(8, 1, Contact.OUTSIDE, true, false), 4, 1, false);
     }
 
