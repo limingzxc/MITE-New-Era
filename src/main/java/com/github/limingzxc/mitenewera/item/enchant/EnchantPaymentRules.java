@@ -12,6 +12,7 @@ public final class EnchantPaymentRules {
     }
 
     public enum Branch {
+
         ORDINARY_EMPTY(Outcome.NO_ENCHANTMENTS),
         ORDINARY_NONEMPTY(Outcome.ENCHANT_ITEM),
         WATER_BOTTLE(Outcome.EXPERIENCE_BOTTLE),

@@ -80,9 +80,7 @@ public class TradeQuantityRulesTest {
 
     @Test
     public void rejectsEmptyReversedAndOversizedRangesBeforeDrawing() {
-        IntUnaryOperator unexpected = bound -> {
-            throw new AssertionError("Unexpected draw with bound " + bound);
-        };
+        IntUnaryOperator unexpected = bound -> { throw new AssertionError("Unexpected draw with bound " + bound); };
         assertThrows(IllegalArgumentException.class, () -> TradeQuantityRules.drawBaseQuantity(3, 3, unexpected));
         assertThrows(IllegalArgumentException.class, () -> TradeQuantityRules.drawBaseQuantity(5, 3, unexpected));
         assertThrows(
