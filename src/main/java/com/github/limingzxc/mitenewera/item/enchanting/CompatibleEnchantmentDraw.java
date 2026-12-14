@@ -18,13 +18,8 @@ public final class CompatibleEnchantmentDraw {
      * The caller has already checked that selection may continue and removed selected entries from remaining.
      * The provisional adapter must wrap the supplied entry with its item applicability, difficulty and weight.
      */
-    public static <T> Optional<T> draw(
-        long remainingBudget,
-        List<T> selected,
-        List<T> remaining,
-        BiPredicate<T, T> conflicts,
-        Function<T, Candidate<T>> candidateFor,
-        LongUnaryOperator nextLong) {
+    public static <T> Optional<T> draw(long remainingBudget, List<T> selected, List<T> remaining,
+        BiPredicate<T, T> conflicts, Function<T, Candidate<T>> candidateFor, LongUnaryOperator nextLong) {
         List<T> survivors = EnchantmentConflicts.filter(selected, remaining, conflicts);
         List<Candidate<T>> candidates = new ArrayList<>(survivors.size());
         for (T entry : survivors) {

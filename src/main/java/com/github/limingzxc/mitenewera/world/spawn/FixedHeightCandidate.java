@@ -6,6 +6,7 @@ import com.github.limingzxc.mitenewera.world.time.WorldClockSnapshot;
 
 /** WORLD-010 candidates sharing the same overworld height limit, even on blood moon nights. */
 public enum FixedHeightCandidate {
+
     DEMON_SPIDER,
     PHASE_SPIDER,
     HELLHOUND;

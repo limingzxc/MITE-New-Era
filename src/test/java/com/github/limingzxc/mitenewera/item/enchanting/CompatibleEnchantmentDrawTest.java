@@ -22,8 +22,9 @@ import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentCandidateDraw.
 /** G02-26 / ADV-003. All conflicts, candidate facts and tickets come from this fixture. */
 public class CompatibleEnchantmentDrawTest {
 
-    private static final BiPredicate<String, String> CONFLICTS = (selected, candidate) ->
-        ("A".equals(selected) && "X".equals(candidate)) || ("B".equals(selected) && "Y".equals(candidate));
+    private static final BiPredicate<String, String> CONFLICTS = (selected,
+        candidate) -> ("A".equals(selected) && "X".equals(candidate))
+            || ("B".equals(selected) && "Y".equals(candidate));
 
     private static final LongUnaryOperator NO_DRAW = bound -> {
         throw new AssertionError("Unexpected ticket request with bound " + bound);
