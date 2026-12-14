@@ -193,6 +193,26 @@ public class CowWellnessCycleRulesTest {
                 true,
                 true,
                 null));
+
+        Result inactive = CowWellnessCycleRules.step(
+            new State(.5f, .5f, .5f, 0, 0, false),
+            new Environment(false, false, false, false),
+            false,
+            true,
+            null);
+        assertEquals(Outcome.NOT_SERVER_CYCLE, inactive.getOutcome());
+    }
+
+    @Test
+    public void adultHealthyProductionOverflowIsRejectedBeforeSettlement() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> CowWellnessCycleRules.step(
+                new State(.5f, .5f, .5f, 40, Integer.MAX_VALUE, false),
+                new Environment(true, true, false, false),
+                true,
+                true,
+                new RecordingRandom(1)));
     }
 
     private static final class RecordingRandom implements CowWellnessCycleRules.RandomSource {
