@@ -1,5 +1,6 @@
 package com.github.limingzxc.mitenewera.item.enchanting;
 
+import java.util.Iterator;
 import java.util.Optional;
 
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules;
@@ -9,7 +10,7 @@ import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.Ite
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.Quotes;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.TableType;
 
-/** G02-10 / ADV-002 and ADV-003. Connects one immutable quote set to the existing payment decision. */
+/** G02-10, G02-15 / ADV-002 and ADV-003. Uses one immutable quote set for selection and payment. */
 public final class EnchantmentCheckout {
 
     private final Quotes quotes;
@@ -33,7 +34,47 @@ public final class EnchantmentCheckout {
         int quote = selectedQuote(selectedTier);
         if (quote <= 0) return Optional.empty();
 
-        return Optional.of(EnchantPaymentRules.decide(quote, rawXp, creative, branch(hasEnchantments)));
+        return Optional.of(payment(quote, rawXp, creative, hasEnchantments));
+    }
+
+    /**
+     * Non-creative regular items only. The caller supplies the roll and already selected, eligible
+     * minimum difficulties in order. Leave the rest of the iterator untouched once the budget stops.
+     */
+    public Optional<BudgetedDecision> decideRegular(int selectedTier, int rawXp, double roll,
+        Iterator<Integer> minimumDifficulties) {
+        int quote = selectedQuote(selectedTier);
+        if (quote <= 0 || itemKind != ItemKind.REGULAR) return Optional.empty();
+
+        EnchantmentBudget budget = EnchantmentBudget.start(quote, roll);
+        while (!budget.isStopped() && minimumDifficulties.hasNext()) {
+            budget = budget.charge(minimumDifficulties.next());
+        }
+        Decision decision = payment(quote, rawXp, false, budget.getEntryCount() > 0);
+        return Optional.of(new BudgetedDecision(budget, decision));
+    }
+
+    public static final class BudgetedDecision {
+
+        private final EnchantmentBudget budget;
+        private final Decision payment;
+
+        private BudgetedDecision(EnchantmentBudget budget, Decision payment) {
+            this.budget = budget;
+            this.payment = payment;
+        }
+
+        public EnchantmentBudget getBudget() {
+            return budget;
+        }
+
+        public Decision getPayment() {
+            return payment;
+        }
+    }
+
+    private Decision payment(int quote, int rawXp, boolean creative, boolean hasEnchantments) {
+        return EnchantPaymentRules.decide(quote, rawXp, creative, branch(hasEnchantments));
     }
 
     private Branch branch(boolean hasEnchantments) {
