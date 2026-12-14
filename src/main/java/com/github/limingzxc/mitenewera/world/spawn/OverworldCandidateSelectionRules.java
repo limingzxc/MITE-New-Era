@@ -1,0 +1,60 @@
+package com.github.limingzxc.mitenewera.world.spawn;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import com.github.limingzxc.mitenewera.world.time.WorldClockSnapshot;
+
+/** WORLD-010 selection for the supported overworld candidates at one position. */
+public final class OverworldCandidateSelectionRules {
+
+    private static final int MAX_DRAWS = 16;
+
+    private OverworldCandidateSelectionRules() {}
+
+    public enum Candidate {
+        WIGHT,
+        REVENANT,
+        VAMPIRE_BAT,
+        NIGHTWING
+    }
+
+    /**
+     * Each call to weightedDraw supplies one non-null candidate from the caller's local table.
+     * Returns the first candidate to pass its height check, or empty after 16 rejections.
+     */
+    public static Optional<Candidate> select(WorldClockSnapshot snapshot, int y, boolean frozenBiome,
+        Supplier<Candidate> weightedDraw) {
+        if (snapshot.getDimensionId() != 0) {
+            throw new IllegalArgumentException("An overworld snapshot is required");
+        }
+
+        for (int draw = 0; draw < MAX_DRAWS; draw++) {
+            Candidate candidate = Objects.requireNonNull(weightedDraw.get(), "candidate");
+            if (passesHeight(candidate, snapshot, y, frozenBiome)) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean passesHeight(Candidate candidate, WorldClockSnapshot snapshot, int y, boolean frozenBiome) {
+        switch (candidate) {
+            case WIGHT:
+                return WightCandidateHeightRules.evaluate(snapshot, y, frozenBiome)
+                    == WightCandidateHeightRules.Result.ELIGIBLE;
+            case REVENANT:
+                return RevenantCandidateHeightRules.evaluate(snapshot, y)
+                    == RevenantCandidateHeightRules.Result.ELIGIBLE;
+            case VAMPIRE_BAT:
+                return VampireBatCandidateHeightRules.evaluate(snapshot, y)
+                    == VampireBatCandidateHeightRules.Result.ELIGIBLE;
+            case NIGHTWING:
+                return NightwingCandidateHeightRules.evaluate(snapshot, y)
+                    == NightwingCandidateHeightRules.Result.ELIGIBLE;
+            default:
+                throw new AssertionError(candidate);
+        }
+    }
+}
