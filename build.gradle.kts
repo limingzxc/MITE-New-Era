@@ -149,7 +149,7 @@ tasks.withType<JavaExec>().configureEach {
                 "C01-05-gravel-item-metadata",
                 "A03-02-real-player-clone", "B03-02-nutrition-persistence",
                 "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
-                "A03-03-corrupt-player-state-load"))) {
+                "B06-09-empty-food-movement", "A03-03-corrupt-player-state-load"))) {
                 "Required Forge host check is missing: $ids"
             }
         }

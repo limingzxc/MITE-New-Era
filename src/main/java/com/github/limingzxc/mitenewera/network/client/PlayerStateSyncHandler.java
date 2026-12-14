@@ -29,7 +29,7 @@ public final class PlayerStateSyncHandler implements IMessageHandler<PlayerState
                     if (minecraft.getNetHandler() == connection && minecraft.thePlayer != null
                         && message.targets(minecraft.thePlayer.getEntityId(), minecraft.thePlayer.dimension)) {
                         PlayerState state = PlayerStateModule.getOrCreate(minecraft.thePlayer);
-                        state.readFromNBT(message.getState());
+                        state.applySnapshot(message.getState());
                         if (ProgressionBridge.isEnabled()) {
                             ProgressionBridge.projectVanillaFields(minecraft.thePlayer, state);
                         }

@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
+import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules;
 import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 
@@ -18,11 +19,15 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public static final String PROPERTY_KEY = "mitenewera.player_state";
     public static final String NBT_KEY = "mitenewera.player_state";
+    public static final String MOVEMENT_BRIDGE_KEY = "movementFoodBridge";
     public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final int INITIAL_CAPACITY = 6;
     public static final int NUTRIENT_CAPACITY = LongTermNutritionRules.NUTRIENT_CAPACITY;
 
     private Entity owner;
+    // Only a server snapshot can opt the local client into the food bridge. Never persisted or cloned.
+    private boolean serverFoodEnergy;
+
     private int rawXp;
     private int satiation = INITIAL_CAPACITY;
     private int nutrition = INITIAL_CAPACITY;
@@ -125,6 +130,21 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public int getNutrition() {
         return nutrition;
+    }
+
+    public boolean usesServerFoodEnergy() {
+        return serverFoodEnergy;
+    }
+
+    public void applySnapshot(NBTTagCompound snapshot) {
+        readFromNBT(snapshot);
+        serverFoodEnergy = snapshot.getBoolean(MOVEMENT_BRIDGE_KEY);
+    }
+
+    /** Uses the distinct S+N energy predicate, not the satiation-only hungry predicate. */
+    public boolean hasFoodEnergy() {
+        requirePersistenceSafe();
+        return FoodMetabolismRules.hasFoodEnergy(satiation, nutrition);
     }
 
     public float getHunger() {
@@ -328,12 +348,14 @@ public final class PlayerState implements IExtendedEntityProperties {
             || !Float.isFinite(starveProgress)) {
             throw new IllegalArgumentException("Food progress values must be finite");
         }
+        boolean previousFoodEnergy = hasFoodEnergy();
         this.satiation = satiation;
         this.nutrition = nutrition;
         this.hunger = hunger;
         this.nutritionOnlyHunger = nutritionOnlyHunger;
         this.healProgress = healProgress;
         this.starveProgress = starveProgress;
+        PlayerStateModule.syncIfFoodEnergyChanged(this, previousFoodEnergy);
     }
 
     public void setLongTermNutrition(int protein, int essentialFat, int phytonutrients) {
