@@ -18,9 +18,12 @@ public class EnchantmentConflictsTest {
 
     @Test
     public void checksEverySelectedEntry() {
-        List<String> result = filter(asList("A", "B"), asList("X", "Y", "Z"), (entry, candidate) -> {
-            return ("A".equals(entry) && "X".equals(candidate)) || ("B".equals(entry) && "Z".equals(candidate));
-        });
+        List<String> result = filter(
+            asList("A", "B"),
+            asList("X", "Y", "Z"),
+            (entry, candidate) -> {
+                return ("A".equals(entry) && "X".equals(candidate)) || ("B".equals(entry) && "Z".equals(candidate));
+            });
 
         assertEquals(singletonList("Y"), result);
     }
@@ -59,9 +62,12 @@ public class EnchantmentConflictsTest {
 
     @Test
     public void emptyPoolNeedsNoConflictChecks() {
-        assertEquals(emptyList(), filter(singletonList("A"), emptyList(), (entry, candidate) -> {
-            throw new AssertionError("No candidate to check");
-        }));
+        assertEquals(
+            emptyList(),
+            filter(
+                singletonList("A"),
+                emptyList(),
+                (entry, candidate) -> { throw new AssertionError("No candidate to check"); }));
     }
 
     @Test
