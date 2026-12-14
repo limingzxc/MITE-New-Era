@@ -101,6 +101,45 @@ public class SilverXpResistanceTest {
         assertThrows(IllegalArgumentException.class, () -> new SilverXpResistance().actualDrain(-1));
     }
 
+    @Test
+    public void shadowUsesFullSilverAndChainResistance() {
+        assertEquals(1.0, fullSet(Kind.SILVER).shadowAmount(2.0), 0.0);
+        assertEquals(1.5, fullSet(Kind.SILVER_CHAIN).shadowAmount(2.0), 0.0);
+    }
+
+    @Test
+    public void shadowWeightsMixedArmorByCondition() {
+        SilverXpResistance mixed = new SilverXpResistance(
+            new Piece(Slot.HEAD, Kind.SILVER, 1.0),
+            new Piece(Slot.CHEST, Kind.SILVER_CHAIN, 0.5),
+            new Piece(Slot.LEGS, Kind.SILVER, 0.0),
+            new Piece(Slot.BOOTS, Kind.NON_SILVER, 1.0));
+        // 5 + 2 covered components give 7/48 resistance.
+        assertEquals(2.5625, mixed.shadowAmount(3.0), 0.0);
+    }
+
+    @Test
+    public void shadowIsUnchangedWithoutSilver() {
+        assertEquals(2.0, new SilverXpResistance().shadowAmount(2.0), 0.0);
+        assertEquals(0.625, fullSet(Kind.NON_SILVER).shadowAmount(0.625), 0.0);
+    }
+
+    @Test
+    public void shadowPreservesFractionsOnEachIndependentCall() {
+        SilverXpResistance silver = fullSet(Kind.SILVER);
+        assertEquals(0.0, silver.shadowAmount(0.0), 0.0);
+        assertEquals(0.375, silver.shadowAmount(0.75), 0.0);
+        assertEquals(0.375, silver.shadowAmount(0.75), 0.0);
+    }
+
+    @Test
+    public void shadowRejectsNegativeAndNonFiniteAmounts() {
+        SilverXpResistance silver = fullSet(Kind.SILVER);
+        for (double invalid : new double[] { -0.01, Double.NaN, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY }) {
+            assertThrows(IllegalArgumentException.class, () -> silver.shadowAmount(invalid));
+        }
+    }
+
     private static SilverXpResistance single(Slot slot, Kind kind, double multiplier) {
         return new SilverXpResistance(new Piece(slot, kind, multiplier));
     }
