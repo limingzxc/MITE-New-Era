@@ -35,14 +35,18 @@ public class EnchantmentProgressionTest {
     public void emptyOrdinaryRollAtFullBalanceSkipsProgression() {
         EnchantmentProgression result = projectNonCreative(regular, 2, 300, false, Float.NaN, 8, 8);
         assertPayment(result, Outcome.NO_ENCHANTMENTS, 300, 0);
-        assertFalse(result.getChange().isPresent());
+        assertFalse(
+            result.getChange()
+                .isPresent());
     }
 
     @Test
     public void oneXpShortSkipsProgressionEvenWithEnchantments() {
         EnchantmentProgression result = projectNonCreative(regular, 2, 299, true, Float.NaN, 8, 8);
         assertPayment(result, Outcome.INSUFFICIENT_RAW_XP, 300, 0);
-        assertFalse(result.getChange().isPresent());
+        assertFalse(
+            result.getChange()
+                .isPresent());
     }
 
     @Test
@@ -54,7 +58,8 @@ public class EnchantmentProgressionTest {
     public void exactBalanceSpendsRawXpAndPreservesValuesBelowTheNewCap() {
         EnchantmentProgression result = projectNonCreative(regular, 2, 300, true, 3.5f, 5, 2);
         assertPayment(result, Outcome.ENCHANT_ITEM, 300, -300);
-        ExperienceChange change = result.getChange().get();
+        ExperienceChange change = result.getChange()
+            .get();
         assertEquals(300, change.getOldRawXp());
         assertEquals(0, change.getRawXp());
         assertEquals(6, change.getOldLevel());
@@ -66,14 +71,16 @@ public class EnchantmentProgressionTest {
 
     @Test
     public void oneXpAcrossTheLevelFiveThresholdChangesAllThreeLimits() {
-        ExperienceChange below = projectNonCreative(regular, 1, 299, true, 8, 8, 8).getChange().get();
+        ExperienceChange below = projectNonCreative(regular, 1, 299, true, 8, 8, 8).getChange()
+            .get();
         assertEquals(199, below.getRawXp());
         assertEquals(6, below.getOldLevel());
         assertEquals(4, below.getLevel());
         assertEquals(8, below.getOldCapacity());
         assertCapped(below, 6);
 
-        ExperienceChange at = projectNonCreative(regular, 1, 300, true, 8, 8, 8).getChange().get();
+        ExperienceChange at = projectNonCreative(regular, 1, 300, true, 8, 8, 8).getChange()
+            .get();
         assertEquals(200, at.getRawXp());
         assertEquals(5, at.getLevel());
         assertCapped(at, 8);
@@ -88,11 +95,19 @@ public class EnchantmentProgressionTest {
     @Test
     public void repeatedReadsReturnTheSameSingleDebit() {
         EnchantmentProgression result = projectNonCreative(regular, 3, 1050, true, 10, 9, 8);
-        Decision payment = result.getPayment().get();
-        ExperienceChange change = result.getChange().get();
+        Decision payment = result.getPayment()
+            .get();
+        ExperienceChange change = result.getChange()
+            .get();
         assertPayment(result, Outcome.ENCHANT_ITEM, 400, -400);
-        assertSame(payment, result.getPayment().get());
-        assertSame(change, result.getChange().get());
+        assertSame(
+            payment,
+            result.getPayment()
+                .get());
+        assertSame(
+            change,
+            result.getChange()
+                .get());
         assertEquals(1050, change.getOldRawXp());
         assertEquals(650, change.getRawXp());
         assertEquals(10, change.getLevel());
@@ -102,23 +117,31 @@ public class EnchantmentProgressionTest {
         EnchantmentCheckout checkout = new EnchantmentCheckout(0, OTHER, item, 0, 0, 0);
         EnchantmentProgression shortfall = projectNonCreative(checkout, 3, 199, false, Float.NaN, 6, 6);
         assertPayment(shortfall, Outcome.INSUFFICIENT_RAW_XP, 200, 0);
-        assertFalse(shortfall.getChange().isPresent());
+        assertFalse(
+            shortfall.getChange()
+                .isPresent());
 
         EnchantmentProgression paid = projectNonCreative(checkout, 3, 200, false, 8, 8, 8);
         assertPayment(paid, outcome, 200, -200);
-        ExperienceChange change = paid.getChange().get();
+        ExperienceChange change = paid.getChange()
+            .get();
         assertEquals(200, change.getOldRawXp());
         assertEquals(0, change.getRawXp());
         assertCapped(change, 6);
     }
 
     private static void assertNoOffer(EnchantmentProgression result) {
-        assertFalse(result.getPayment().isPresent());
-        assertFalse(result.getChange().isPresent());
+        assertFalse(
+            result.getPayment()
+                .isPresent());
+        assertFalse(
+            result.getChange()
+                .isPresent());
     }
 
     private static void assertPayment(EnchantmentProgression result, Outcome outcome, int cost, int delta) {
-        Decision payment = result.getPayment().get();
+        Decision payment = result.getPayment()
+            .get();
         assertEquals(outcome, payment.getOutcome());
         assertEquals(cost, payment.getRawXpCost());
         assertEquals(delta, payment.getRequestedRawXpDelta());
