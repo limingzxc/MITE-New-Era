@@ -96,9 +96,8 @@ public class SplashEffectDispatchTest {
     private static void assertSelfAndMarkedWolf(boolean bad, boolean player, boolean witch) {
         Object self = new Object();
         Object wolf = new Object();
-        List<Target<Object>> targets = Arrays.asList(
-            new Target<>(self, true, false, false, 0, false),
-            new Target<>(wolf, false, true, true, 9, true));
+        List<Target<Object>> targets = Arrays
+            .asList(new Target<>(self, true, false, false, 0, false), new Target<>(wolf, false, true, true, 9, true));
         Requests<Object> timed = dispatch(false, bad, player, witch, targets);
         assertEquals(2, timed.durations.size());
         assertDuration(timed.durations.get(0), self, 1.0, 40);

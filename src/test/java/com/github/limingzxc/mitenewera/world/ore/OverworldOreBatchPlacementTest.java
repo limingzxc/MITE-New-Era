@@ -55,10 +55,15 @@ public class OverworldOreBatchPlacementTest {
         script.checkTrace(
             "gate column height height height height exists target coin coin " + THREE
                 + "gate gate column height height exists "
-                + HIT + "coin coin coin "
-                + HIT + "coin coin " + THREE);
+                + HIT
+                + "coin coin coin "
+                + HIT
+                + "coin coin "
+                + THREE);
         script.checkHit(0, 2, 0, Outcome.TARGET, 3, 3);
-        assertFalse(script.results.get(1).isPresent());
+        assertFalse(
+            script.results.get(1)
+                .isPresent());
         script.checkHit(2, 7, 8, Outcome.REJECTED, 0, 0);
         script.checkHit(3, 8, 16, Outcome.EMPTY, 0, 0);
         script.checkHit(4, 12, 24, Outcome.TARGET, 3, 3);
@@ -177,7 +182,9 @@ public class OverworldOreBatchPlacementTest {
                 trace.append("target ");
                 return !written.contains(key(start.x, start.y, start.z));
             }, draws("coin ", 2, coins), chances -> {
-                trace.append("promote").append(chances).append(' ');
+                trace.append("promote")
+                    .append(chances)
+                    .append(' ');
                 return promotions[promotion++];
             }, this::place, this);
             assertEquals(gates.length, results.size());
@@ -213,7 +220,10 @@ public class OverworldOreBatchPlacementTest {
 
         private void checkMissesFrom(int first) {
             for (int i = first; i < results.size(); i++) {
-                assertFalse("attempt " + i, results.get(i).isPresent());
+                assertFalse(
+                    "attempt " + i,
+                    results.get(i)
+                        .isPresent());
             }
         }
 

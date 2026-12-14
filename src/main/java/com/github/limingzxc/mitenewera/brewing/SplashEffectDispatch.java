@@ -39,19 +39,23 @@ public final class SplashEffectDispatch {
     public <T> Requests<T> requests(Box bottle, LivingQuery<Target<T>> query, boolean playerThrower,
         boolean witchThrower) {
         if (instant) {
-            LivingQuery<SplashInstantBatch.Target<T>> targets = adapt(query, t -> new SplashInstantBatch.Target<>(
-                t.living,
-                new InstantSplashRules(playerThrower, t.sameAsThrower, witchThrower, t.wolf, t.witchAlly),
-                t.distanceSquared,
-                t.directHit));
+            LivingQuery<SplashInstantBatch.Target<T>> targets = adapt(
+                query,
+                t -> new SplashInstantBatch.Target<>(
+                    t.living,
+                    new InstantSplashRules(playerThrower, t.sameAsThrower, witchThrower, t.wolf, t.witchAlly),
+                    t.distanceSquared,
+                    t.directHit));
             return new Requests<>(Collections.emptyList(), SplashInstantBatch.requests(bottle, targets, badEffect));
         }
 
-        LivingQuery<SplashDurationBatch.Target<T>> targets = adapt(query, t -> new SplashDurationBatch.Target<>(
-            t.living,
-            new SplashCandidate(playerThrower, t.sameAsThrower, witchThrower, t.wolf, t.witchAlly),
-            t.distanceSquared,
-            t.directHit));
+        LivingQuery<SplashDurationBatch.Target<T>> targets = adapt(
+            query,
+            t -> new SplashDurationBatch.Target<>(
+                t.living,
+                new SplashCandidate(playerThrower, t.sameAsThrower, witchThrower, t.wolf, t.witchAlly),
+                t.distanceSquared,
+                t.directHit));
         return new Requests<>(
             SplashDurationBatch.requests(bottle, targets, badEffect, positiveMatch, amplifier, effectiveness),
             Collections.emptyList());

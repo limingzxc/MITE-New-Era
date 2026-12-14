@@ -73,8 +73,8 @@ public class FishingCatchRewardsTest {
         assertCatch(reel, 80, 3, inland, Species.ORDINARY, 0, 2);
     }
 
-    private static void assertCatch(Result reel, int index, int amount, Environment water, Species species,
-        int worms, int damage) {
+    private static void assertCatch(Result reel, int index, int amount, Environment water, Species species, int worms,
+        int damage) {
         Draw sample = new Draw(index);
         Draw xp = new Draw(amount);
         FishingCatchRewards rewards = FishingCatchRewards.resolve(reel, sample, xp, water);
@@ -148,7 +148,8 @@ public class FishingCatchRewardsTest {
         Result reel = FishingReelRules.reelIn(1, false, false, true);
         Draw sample = new Draw(index);
         Draw xp = new Draw(amount);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+            IllegalArgumentException.class,
             () -> FishingCatchRewards.resolve(reel, sample, xp, ocean(BlockKind.OTHER)));
         assertEquals(1, sample.reads);
         assertEquals(1, xp.reads);
