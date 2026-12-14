@@ -54,8 +54,8 @@ public class OverworldOreBatchTest {
         Script script = new Script(0, 0, 0, 0, 0);
         Column column = new Column(2, 7);
         Column[] columns = { column, column, column, column, column };
-        List<OverworldOreStart> starts = script.run(Resource.LAPIS_LAZULI, columns, .25, .75, .25, .75, .125, .375,
-            .75, .75, 0, 0);
+        List<OverworldOreStart> starts = script
+            .run(Resource.LAPIS_LAZULI, columns, .25, .75, .25, .75, .125, .375, .75, .75, 0, 0);
 
         assertEquals("GCHHGCHHGCHHGCHHGCHH", script.trace.toString());
         assertEquals(5, starts.size());
@@ -78,7 +78,10 @@ public class OverworldOreBatchTest {
         int[] gates = new int[budget];
         Arrays.fill(gates, 9);
         Script script = new Script(gates);
-        assertTrue(resource.name(), script.run(resource, new Column[0]).isEmpty());
+        assertTrue(
+            resource.name(),
+            script.run(resource, new Column[0])
+                .isEmpty());
         assertEquals(resource.name(), budget, script.trace.length());
     }
 

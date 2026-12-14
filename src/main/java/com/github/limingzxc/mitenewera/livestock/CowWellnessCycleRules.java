@@ -143,11 +143,7 @@ public final class CowWellnessCycleRules {
         }
 
         CowMilkRules.Production settled = CowMilkRules.produceGoods(state.getMilk(), cycle.production);
-        State next = new State(
-            cycle.wellness,
-            settled.getMilk(),
-            settled.getRemainingProduction(),
-            state.isChild());
+        State next = new State(cycle.wellness, settled.getMilk(), settled.getRemainingProduction(), state.isChild());
         return new Result(next, Outcome.UPDATED, cycle.draw);
     }
 }

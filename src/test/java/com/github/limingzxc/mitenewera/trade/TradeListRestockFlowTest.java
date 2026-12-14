@@ -50,7 +50,8 @@ public class TradeListRestockFlowTest {
     public void aSingleDisabledOfferConsumesExpiryWithoutDrawing() {
         Draws draws = new Draws();
         List<TradeUses> only = Collections.singletonList(TradeUses.restore(7, 7));
-        TradeListRestockFlow expired = TradeListRestockFlow.of(lastTick(), only).tick(false, draws);
+        TradeListRestockFlow expired = TradeListRestockFlow.of(lastTick(), only)
+            .tick(false, draws);
         assertTimer(expired, 0, false, true);
         assertEquals(only, expired.getOffers());
         TradeListRestockFlow next = expired.tick(false, draws);
@@ -67,11 +68,25 @@ public class TradeListRestockFlowTest {
         offers.set(0, TradeUses.restore(7, 7));
         TradeListRestockFlow expired = state.tick(false, draws);
         assertTimer(expired, 0, false, true);
-        assertEquals(2, expired.getOffers().size());
-        assertOffer(expired.getOffers().get(0), 0, 7);
-        assertOffer(expired.getOffers().get(1), 4, 11);
+        assertEquals(
+            2,
+            expired.getOffers()
+                .size());
+        assertOffer(
+            expired.getOffers()
+                .get(0),
+            0,
+            7);
+        assertOffer(
+            expired.getOffers()
+                .get(1),
+            4,
+            11);
         assertEquals(2, draws.count);
-        assertThrows(UnsupportedOperationException.class, () -> expired.getOffers().clear());
+        assertThrows(
+            UnsupportedOperationException.class,
+            () -> expired.getOffers()
+                .clear());
     }
 
     private static TradeResetTimer lastTick() {
@@ -81,18 +96,31 @@ public class TradeListRestockFlowTest {
     }
 
     private static void assertTimer(TradeListRestockFlow state, int ticks, boolean pending, boolean due) {
-        assertEquals(ticks, state.getTimer().getRemainingTicks());
-        assertEquals(pending, state.getTimer().needsInitialization());
-        assertEquals(due, state.getTimer().isResetDue());
+        assertEquals(
+            ticks,
+            state.getTimer()
+                .getRemainingTicks());
+        assertEquals(
+            pending,
+            state.getTimer()
+                .needsInitialization());
+        assertEquals(
+            due,
+            state.getTimer()
+                .isResetDue());
     }
 
     private static void assertRestocked(List<TradeUses> offers) {
         assertEquals(3, offers.size());
         assertOffer(offers.get(0), 10, 9);
-        assertTrue(offers.get(0).isDisabled());
+        assertTrue(
+            offers.get(0)
+                .isDisabled());
         assertOffer(offers.get(1), 6, 7);
         assertOffer(offers.get(2), 7, 19);
-        assertFalse(offers.get(2).isDisabled());
+        assertFalse(
+            offers.get(2)
+                .isDisabled());
     }
 
     private static void assertOffer(TradeUses offer, int uses, int maxUses) {
