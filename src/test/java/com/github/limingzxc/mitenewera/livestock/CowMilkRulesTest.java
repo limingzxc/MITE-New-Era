@@ -45,8 +45,14 @@ public class CowMilkRulesTest {
 
     @Test
     public void productionRequiresANonnegativeCounterAndUsesClampedStartingMilk() {
-        assertEquals(7, CowMilkRules.produceGoods(-9, 7).getMilk());
-        assertEquals(100, CowMilkRules.produceGoods(101, 0).getMilk());
+        assertEquals(
+            7,
+            CowMilkRules.produceGoods(-9, 7)
+                .getMilk());
+        assertEquals(
+            100,
+            CowMilkRules.produceGoods(101, 0)
+                .getMilk());
         assertThrows(IllegalArgumentException.class, () -> CowMilkRules.produceGoods(100, -1));
     }
 
