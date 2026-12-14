@@ -80,9 +80,7 @@ public class EnchantmentSequenceTest {
         EnchantmentSequence<String> result = draw(
             start(20, 0.5),
             asList("A", "B"),
-            (a, b) -> {
-                throw new AssertionError("Unexpected conflict check after stopping");
-            },
+            (a, b) -> { throw new AssertionError("Unexpected conflict check after stopping"); },
             e -> true,
             e -> "A".equals(e) ? 11 : 1,
             e -> 1,

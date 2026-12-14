@@ -102,8 +102,9 @@ public class UnderworldVeinParametersTest {
     }
 
     private void assertAbsent(Resource resource) {
-        assertFalse(UnderworldVeinParameters.lookup(resource, offset)
-            .isPresent());
+        assertFalse(
+            UnderworldVeinParameters.lookup(resource, offset)
+                .isPresent());
     }
 
     private void assertParameters(Resource resource, int baseBlocks, boolean scaleByDepth) {

@@ -81,7 +81,8 @@ public class CowForageConsumptionTest {
     @Test
     public void invalidHeightFailsBeforeDrawing() {
         for (double height : new double[] { -0.1, Double.NaN, Double.POSITIVE_INFINITY }) {
-            assertThrows(IllegalArgumentException.class,
+            assertThrows(
+                IllegalArgumentException.class,
                 () -> requestsDestruction(TALL_GRASS, height, 0, 0, 0, NO_DRAW));
         }
     }
@@ -90,8 +91,7 @@ public class CowForageConsumptionTest {
     public void invalidTicketFailsWithoutRetry() {
         for (int ticket : new int[] { -1, 100 }) {
             Ticket draw = new Ticket(ticket);
-            assertThrows(IllegalArgumentException.class,
-                () -> requestsDestruction(PLANT_YELLOW, 1.75, 0, 0, 0, draw));
+            assertThrows(IllegalArgumentException.class, () -> requestsDestruction(PLANT_YELLOW, 1.75, 0, 0, 0, draw));
             assertEquals(1, draw.calls);
         }
     }
