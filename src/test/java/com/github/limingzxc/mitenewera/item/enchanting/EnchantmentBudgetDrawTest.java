@@ -44,7 +44,10 @@ public class EnchantmentBudgetDrawTest {
             entry -> 1,
             ticket);
         ticket.assertUsedOnce();
-        assertSame("C", next.getPicked().get());
+        assertSame(
+            "C",
+            next.getPicked()
+                .get());
         assertBudget(next.getBudget(), -5, 2, true);
         assertBudget(first.getBudget(), 5, 1, false);
     }
@@ -69,7 +72,10 @@ public class EnchantmentBudgetDrawTest {
             entry -> 2,
             ticket);
         ticket.assertUsedOnce();
-        assertSame("C", third.getPicked().get());
+        assertSame(
+            "C",
+            third.getPicked()
+                .get());
         assertBudget(before, 20, 2, false);
         assertBudget(third.getBudget(), 7, 3, true);
         assertStopped(third.getBudget(), asList("A", "B", "C"));
@@ -88,7 +94,9 @@ public class EnchantmentBudgetDrawTest {
             entry -> unexpectedLookup(),
             entry -> unexpectedLookup(),
             NO_TICKET);
-        assertFalse(result.getPicked().isPresent());
+        assertFalse(
+            result.getPicked()
+                .isPresent());
         assertSame(before, result.getBudget());
     }
 
@@ -104,7 +112,9 @@ public class EnchantmentBudgetDrawTest {
             entry -> "O".equals(entry) ? 6 : 1,
             entry -> 10,
             NO_TICKET);
-        assertFalse(result.getPicked().isPresent());
+        assertFalse(
+            result.getPicked()
+                .isPresent());
         assertSame(before, result.getBudget());
     }
 
@@ -136,7 +146,10 @@ public class EnchantmentBudgetDrawTest {
                 entry -> entry == left ? 2 : 3,
                 ticket);
             ticket.assertUsedOnce();
-            assertSame(value < 2 ? left : right, result.getPicked().get());
+            assertSame(
+                value < 2 ? left : right,
+                result.getPicked()
+                    .get());
             assertBudget(result.getBudget(), value < 2 ? 8 : 4, 2, value >= 2);
             assertBudget(before, 20, 1, false);
             assertEquals(singletonList("A"), selected);
@@ -173,7 +186,10 @@ public class EnchantmentBudgetDrawTest {
             entry -> 1,
             ticket);
         ticket.assertUsedOnce();
-        assertSame("A", result.getPicked().get());
+        assertSame(
+            "A",
+            result.getPicked()
+                .get());
         return result;
     }
 
@@ -187,7 +203,9 @@ public class EnchantmentBudgetDrawTest {
             entry -> unexpectedLookup(),
             entry -> unexpectedLookup(),
             NO_TICKET);
-        assertFalse(result.getPicked().isPresent());
+        assertFalse(
+            result.getPicked()
+                .isPresent());
         assertSame(before, result.getBudget());
     }
 
