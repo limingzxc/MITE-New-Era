@@ -77,6 +77,28 @@ public final class HeatFurnace extends TileEntity {
         return ItemStack.copyItemStack(output);
     }
 
+    // Production, load and every successful withdrawal replace the stack. An old request
+    // cannot address a new batch, even if the same material and count reappear.
+    Object outputIdentity() {
+        return output;
+    }
+
+    Material product() {
+        return catalog.identify(output);
+    }
+
+    int productLimit() {
+        return catalog.limit(product());
+    }
+
+    void withdraw(int count) {
+        if (output == null || count <= 0 || count > output.stackSize) {
+            throw new IllegalArgumentException("Invalid withdrawal");
+        }
+        int remaining = output.stackSize - count;
+        output = remaining == 0 ? null : catalog.stack(product(), remaining);
+    }
+
     /** Supply a whole input or fuel stack to an empty slot, consuming the offered stack on success only. */
     public boolean insert(ItemStack offered, boolean fuelSlot) {
         if ((fuelSlot ? fuel : input) != null || offered == null || offered.stackSize <= 0) return false;
