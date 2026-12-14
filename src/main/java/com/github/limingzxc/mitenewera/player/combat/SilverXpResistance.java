@@ -2,7 +2,7 @@ package com.github.limingzxc.mitenewera.player.combat;
 
 import java.util.EnumMap;
 
-/** COMBAT-005/013 for player XP drain and shadow. All equipment facts are supplied by the caller. */
+/** COMBAT-005/013 for player XP drain, shadow and poison. All equipment facts are supplied by the caller. */
 public final class SilverXpResistance {
 
     private static final double TOTAL_COMPONENTS = 24.0;
@@ -97,5 +97,13 @@ public final class SilverXpResistance {
         // Delay division by 24 so an exact tie (e.g. 60 XP with 14 covered components) rounds up.
         double remaining = TOTAL_COMPONENTS - coveredComponents * RESISTANCE_FACTOR;
         return (int) Math.round(drain * remaining / TOTAL_COMPONENTS);
+    }
+
+    /** Returns the unrounded poison strength for one application, without applying the effect. */
+    public double poisonAmount(double amount) {
+        if (!Double.isFinite(amount) || amount < 0.0) {
+            throw new IllegalArgumentException("Poison amount must be finite and nonnegative");
+        }
+        return amount * (1.0 - getResistance());
     }
 }
