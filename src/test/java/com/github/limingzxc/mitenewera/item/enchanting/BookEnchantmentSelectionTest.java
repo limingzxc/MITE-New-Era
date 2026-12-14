@@ -55,7 +55,9 @@ public class BookEnchantmentSelectionTest {
     @Test
     public void emptyListRequestsNothingWithoutDrawing() {
         BookEnchantmentSelection<?> result = forOrdinaryBook(Collections.emptyList(), NO_DRAW);
-        assertFalse(result.getRetained().isPresent());
+        assertFalse(
+            result.getRetained()
+                .isPresent());
         assertFalse(result.requestsEnchantedBook());
     }
 
@@ -94,8 +96,12 @@ public class BookEnchantmentSelectionTest {
     private static void assertConversion(BookEnchantmentSelection<Entry<String, Integer>> result,
         Entry<String, Integer> expected, int level) {
         assertTrue(result.requestsEnchantedBook());
-        Entry<String, Integer> retained = result.getRetained().get();
+        Entry<String, Integer> retained = result.getRetained()
+            .get();
         assertSame(expected, retained);
-        assertEquals(level, retained.getValue().intValue());
+        assertEquals(
+            level,
+            retained.getValue()
+                .intValue());
     }
 }
