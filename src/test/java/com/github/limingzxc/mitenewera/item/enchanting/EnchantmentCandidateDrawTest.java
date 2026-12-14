@@ -41,9 +41,8 @@ public class EnchantmentCandidateDrawTest {
 
     @Test
     public void noEligibleEntryDoesNotDraw() {
-        List<Candidate<String>> pool = Arrays.asList(
-            new Candidate<>("A", false, 10, 2),
-            new Candidate<>("B", true, 11, 3));
+        List<Candidate<String>> pool = Arrays
+            .asList(new Candidate<>("A", false, 10, 2), new Candidate<>("B", true, 11, 3));
         assertFalse(draw(10, pool, NO_DRAW).isPresent());
     }
 
@@ -66,9 +65,8 @@ public class EnchantmentCandidateDrawTest {
     @Test
     public void cumulativeWeightAndBudgetCanExceedIntRange() {
         long max = Integer.MAX_VALUE;
-        List<Candidate<String>> pool = Arrays.asList(
-            new Candidate<>("A", true, 0, Integer.MAX_VALUE),
-            new Candidate<>("B", true, Integer.MAX_VALUE, 2));
+        List<Candidate<String>> pool = Arrays
+            .asList(new Candidate<>("A", true, 0, Integer.MAX_VALUE), new Candidate<>("B", true, Integer.MAX_VALUE, 2));
         Ticket lastA = new Ticket(max + 2, max - 1);
         Ticket firstB = new Ticket(max + 2, max);
         assertEquals("A", draw(max + 1, pool, lastA).get());

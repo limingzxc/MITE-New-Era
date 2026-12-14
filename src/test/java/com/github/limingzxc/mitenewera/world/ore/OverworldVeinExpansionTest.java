@@ -106,7 +106,10 @@ public class OverworldVeinExpansionTest {
         String[] steps = new String[31];
         Arrays.fill(steps, "-Z");
         assertEquals(32, grow(grid, 32, steps));
-        assertEquals(Arrays.asList(cells).subList(0, 32), grid.placed);
+        assertEquals(
+            Arrays.asList(cells)
+                .subList(0, 32),
+            grid.placed);
     }
 
     private static int grow(Grid grid, int target, String... steps) {
