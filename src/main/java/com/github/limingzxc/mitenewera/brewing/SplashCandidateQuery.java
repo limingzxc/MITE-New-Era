@@ -27,8 +27,13 @@ public final class SplashCandidateQuery {
      * @throws IllegalArgumentException if a squared distance is negative or non-finite
      */
     public static <T> List<T> collect(Box bottle, LivingQuery<T> query, ToDoubleFunction<T> distanceSquaredToBottle) {
-        Box search = new Box(bottle.minX - HORIZONTAL, bottle.minY - VERTICAL, bottle.minZ - HORIZONTAL,
-            bottle.maxX + HORIZONTAL, bottle.maxY + VERTICAL, bottle.maxZ + HORIZONTAL);
+        Box search = new Box(
+            bottle.minX - HORIZONTAL,
+            bottle.minY - VERTICAL,
+            bottle.minZ - HORIZONTAL,
+            bottle.maxX + HORIZONTAL,
+            bottle.maxY + VERTICAL,
+            bottle.maxZ + HORIZONTAL);
         List<T> candidates = new ArrayList<>();
         for (T living : query.findLiving(search)) {
             double squared = distanceSquaredToBottle.applyAsDouble(living);

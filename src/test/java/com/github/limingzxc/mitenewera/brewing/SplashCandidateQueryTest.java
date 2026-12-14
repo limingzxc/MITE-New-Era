@@ -72,9 +72,10 @@ public class SplashCandidateQueryTest {
 
     @Test
     public void emptyQueryNeedsNoDistances() {
-        List<Object> candidates = SplashCandidateQuery.collect(BOTTLE, box -> Collections.emptyList(), target -> {
-            throw new AssertionError("An empty query has no target to measure");
-        });
+        List<Object> candidates = SplashCandidateQuery.collect(
+            BOTTLE,
+            box -> Collections.emptyList(),
+            target -> { throw new AssertionError("An empty query has no target to measure"); });
         assertTrue(candidates.isEmpty());
     }
 

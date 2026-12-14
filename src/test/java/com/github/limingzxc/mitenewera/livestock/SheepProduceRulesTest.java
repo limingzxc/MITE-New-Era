@@ -28,15 +28,26 @@ public class SheepProduceRulesTest {
     public void grazingAdultRegainsWoolWithoutGrowthAndFoodRemainsUnresolved() {
         GrazingReward reward = SheepProduceRules.grazingReward(false);
         assertFalse(reward.isSheared());
-        assertFalse(reward.getGrowthRequest().isPresent());
-        assertFalse(reward.getKnownFoodIncrease().isPresent());
+        assertFalse(
+            reward.getGrowthRequest()
+                .isPresent());
+        assertFalse(
+            reward.getKnownFoodIncrease()
+                .isPresent());
     }
 
     @Test
     public void grazingLambRegainsWoolAndRequestsGrowthAndFood() {
         GrazingReward reward = SheepProduceRules.grazingReward(true);
         assertFalse(reward.isSheared());
-        assertEquals(60, reward.getGrowthRequest().getAsInt());
-        assertEquals(.5, reward.getKnownFoodIncrease().getAsDouble(), 0);
+        assertEquals(
+            60,
+            reward.getGrowthRequest()
+                .getAsInt());
+        assertEquals(
+            .5,
+            reward.getKnownFoodIncrease()
+                .getAsDouble(),
+            0);
     }
 }
