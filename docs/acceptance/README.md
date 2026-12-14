@@ -23,6 +23,7 @@
 [F03-16 主世界 VampireBat 候选高度](F03-16.md)
 [F03-18 主世界 BoneLord 候选高度](F03-18.md)
 [F03-20 主世界 DemonSpider、PhaseSpider、Hellhound 候选高度](F03-20.md)
+[F03-22 地下世界已选候选的一次替换](F03-22.md)
 
 [F06-02 通用装饰器单种资源尝试预算与单次门槛](F06-02.md)
 
