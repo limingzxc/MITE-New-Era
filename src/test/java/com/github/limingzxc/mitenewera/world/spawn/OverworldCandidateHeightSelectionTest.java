@@ -60,8 +60,17 @@ public class OverworldCandidateHeightSelectionTest {
 
     @Test
     public void mixedDrawsStopAtTheFirstPassingOldCandidate() {
-        assertSelection(ORDINARY_NIGHT, 41, false, 4, VAMPIRE_BAT, NIGHTWING, BONE_LORD, INVISIBLE_STALKER,
-            VAMPIRE_BAT, WIGHT);
+        assertSelection(
+            ORDINARY_NIGHT,
+            41,
+            false,
+            4,
+            VAMPIRE_BAT,
+            NIGHTWING,
+            BONE_LORD,
+            INVISIBLE_STALKER,
+            VAMPIRE_BAT,
+            WIGHT);
     }
 
     @Test

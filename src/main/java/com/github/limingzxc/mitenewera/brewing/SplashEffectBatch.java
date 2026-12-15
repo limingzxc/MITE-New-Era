@@ -25,7 +25,8 @@ public final class SplashEffectBatch {
             public Iterable<Target<T>> findLiving(Box searchBox) {
                 if (targets == null) {
                     targets = new ArrayList<>();
-                    query.findLiving(searchBox).forEach(targets::add);
+                    query.findLiving(searchBox)
+                        .forEach(targets::add);
                 }
                 return targets;
             }

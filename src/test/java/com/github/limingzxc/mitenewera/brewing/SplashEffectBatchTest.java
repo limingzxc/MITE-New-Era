@@ -128,9 +128,8 @@ public class SplashEffectBatchTest {
     }
 
     private static List<Target<Object>> selfAndWolf(Object self, Object wolf) {
-        return Arrays.asList(
-            new Target<>(self, true, false, false, 1, false),
-            new Target<>(wolf, false, true, true, 9, true));
+        return Arrays
+            .asList(new Target<>(self, true, false, false, 1, false), new Target<>(wolf, false, true, true, 9, true));
     }
 
     private static List<Result<Object>> collision(List<Target<Object>> targets, boolean player, boolean witch,
