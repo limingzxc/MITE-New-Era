@@ -13,6 +13,7 @@ import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerCloneHostCheck;
 import com.github.limingzxc.mitenewera.player.PlayerStateLoadHostCheck;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
+import com.github.limingzxc.mitenewera.player.action.GroundMovementHostCheck;
 import com.github.limingzxc.mitenewera.player.action.PlayerEnergyMovementHostCheck;
 import com.github.limingzxc.mitenewera.player.food.OrdinaryFoodHostCheck;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridgeHostCheck;
@@ -55,6 +56,7 @@ public class CommonProxy {
         HostRuleTestRunner.register(new FoodStatsBridgeHostCheck());
         HostRuleTestRunner.register(new PlayerEnergyMovementHostCheck());
         HostRuleTestRunner.register(new OrdinaryFoodHostCheck());
+        HostRuleTestRunner.register(new GroundMovementHostCheck());
         HostRuleTestRunner.register(new HarvestHostCheck());
     }
 
