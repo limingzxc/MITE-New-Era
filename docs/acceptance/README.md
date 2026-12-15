@@ -29,6 +29,7 @@
 [F03-24 主世界选择器接入 BoneLord 与 InvisibleStalker 高度筛选](F03-24.md)
 [F03-25 主世界选择器接入 DemonSpider、PhaseSpider、Hellhound 高度筛选](F03-25.md)
 [F03-26 主世界选择器接入 Shadow 高度筛选](F03-26.md)
+[F03-27 主世界选择器接入土元素高度与脚下材质筛选](F03-27.md)
 
 [F06-02 通用装饰器单种资源尝试预算与单次门槛](F06-02.md)
 
