@@ -67,6 +67,10 @@ public enum Mixins implements IMixins {
             "player.MixinNetHandlerPlayServer_OrdinaryUse")
         .setPhase(Phase.EARLY)),
 
+    B06_GROUND_MOVEMENT(new MixinBuilder("B06-10 accepted server ground movement costs")
+        .addCommonMixins("player.MixinNetHandlerPlayServer_GroundMovement", "player.MixinEntityPlayer_GroundMovement")
+        .setPhase(Phase.EARLY)),
+
     B06_EMPTY_FOOD_MOVEMENT(new MixinBuilder("B06-09 empty-food movement slowdown and sprint gate")
         .addCommonMixins("player.MixinEntityPlayer_EmptyFoodMovement", "player.MixinEntityLivingBase_SprintEnergy")
         .addClientMixins("client.MixinEntityPlayerSP_SprintEnergy")
