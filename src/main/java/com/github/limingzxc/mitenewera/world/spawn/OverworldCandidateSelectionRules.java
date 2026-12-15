@@ -19,7 +19,10 @@ public final class OverworldCandidateSelectionRules {
         VAMPIRE_BAT,
         NIGHTWING,
         BONE_LORD,
-        INVISIBLE_STALKER
+        INVISIBLE_STALKER,
+        DEMON_SPIDER,
+        PHASE_SPIDER,
+        HELLHOUND
     }
 
     /**
@@ -61,6 +64,12 @@ public final class OverworldCandidateSelectionRules {
             case INVISIBLE_STALKER:
                 return InvisibleStalkerCandidateHeightRules.evaluate(snapshot, y)
                     == InvisibleStalkerCandidateHeightRules.Result.ELIGIBLE;
+            case DEMON_SPIDER:
+                return FixedHeightCandidate.DEMON_SPIDER.evaluate(snapshot, y) == FixedHeightCandidate.Result.ELIGIBLE;
+            case PHASE_SPIDER:
+                return FixedHeightCandidate.PHASE_SPIDER.evaluate(snapshot, y) == FixedHeightCandidate.Result.ELIGIBLE;
+            case HELLHOUND:
+                return FixedHeightCandidate.HELLHOUND.evaluate(snapshot, y) == FixedHeightCandidate.Result.ELIGIBLE;
             default:
                 throw new AssertionError(candidate);
         }
