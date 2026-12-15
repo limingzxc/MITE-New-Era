@@ -131,9 +131,13 @@ public class LivestockNearestMateTest {
     private void assertNoMatch(Parent initiator, List<Observation> observations) {
         assertFalse(findNearestMate(initiator, observations).isPresent());
         assertFalse(tryMateNearest(initiator, observations, 60).isPresent());
-        assertFalse(tryMateNearest(initiator, observations, 60, (left, right, same, count, distance) -> {
-            throw new AssertionError("No eligible animal to check");
-        }).isPresent());
+        assertFalse(
+            tryMateNearest(
+                initiator,
+                observations,
+                60,
+                (left, right, same, count, distance) -> { throw new AssertionError("No eligible animal to check"); })
+                    .isPresent());
     }
 
     private Optional<Birth> checkOnce(List<Observation> observations, int updates, double expectedDistance) {

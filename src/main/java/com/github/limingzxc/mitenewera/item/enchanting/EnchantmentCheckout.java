@@ -72,7 +72,12 @@ public final class EnchantmentCheckout {
         EnchantmentBudget initial = EnchantmentBudget.start(quote, roll);
         EnchantmentSequence<T> sequence = EnchantmentSequence
             .draw(initial, candidates, conflicts, applicable, minimumDifficulty, weight, nextLong);
-        Decision decision = payment(quote, rawXp, false, !sequence.getSelected().isEmpty());
+        Decision decision = payment(
+            quote,
+            rawXp,
+            false,
+            !sequence.getSelected()
+                .isEmpty());
         return Optional.of(new DrawDecision<>(sequence, decision));
     }
 

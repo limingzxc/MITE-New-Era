@@ -145,16 +145,17 @@ public class EnchantmentDrawCheckoutTest {
 
     private static void assertSkipped(EnchantmentCheckout offers, int tier) {
         assertFalse(
-            offers.drawRegular(
-                tier,
-                5000,
-                Double.NaN,
-                singletonList(A),
-                NO_CONFLICTS,
-                e -> true,
-                e -> 1,
-                e -> 1,
-                new Tickets())
+            offers
+                .drawRegular(
+                    tier,
+                    5000,
+                    Double.NaN,
+                    singletonList(A),
+                    NO_CONFLICTS,
+                    e -> true,
+                    e -> 1,
+                    e -> 1,
+                    new Tickets())
                 .isPresent());
     }
 
@@ -180,8 +181,14 @@ public class EnchantmentDrawCheckoutTest {
     private static void assertSequence(DrawDecision<Entry> result, long remaining, Entry... selected) {
         EnchantmentSequence<Entry> sequence = result.getSequence();
         assertEquals(asList(selected), sequence.getSelected());
-        assertEquals(selected.length, sequence.getBudget().getEntryCount());
-        assertEquals(remaining, sequence.getBudget().getRemaining());
+        assertEquals(
+            selected.length,
+            sequence.getBudget()
+                .getEntryCount());
+        assertEquals(
+            remaining,
+            sequence.getBudget()
+                .getRemaining());
     }
 
     private static void assertPayment(DrawDecision<Entry> result, Outcome outcome, int cost, int delta) {

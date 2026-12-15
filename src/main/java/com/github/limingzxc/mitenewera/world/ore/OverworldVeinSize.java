@@ -70,7 +70,13 @@ public final class OverworldVeinSize {
         UnderworldVeinParameters parameters = eligible.getParameters();
         int y = eligible.getAttempt()
             .getY();
-        int blocks = sampleTarget(y, parameters.getBaseBlocks(), parameters.isDepthScalingEnabled(), 0, 255, random,
+        int blocks = sampleTarget(
+            y,
+            parameters.getBaseBlocks(),
+            parameters.isDepthScalingEnabled(),
+            0,
+            255,
+            random,
             promotion);
         return new UnderworldResult(start, blocks);
     }

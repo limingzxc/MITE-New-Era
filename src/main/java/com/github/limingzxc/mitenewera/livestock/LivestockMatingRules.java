@@ -80,8 +80,8 @@ public final class LivestockMatingRules {
 
     static Optional<Birth> tryMateNearest(Parent first, Iterable<Observation> observations, int taskUpdates,
         MatingCheck check) {
-        return findNearestMate(first, observations).flatMap(
-            mate -> check.tryMate(first, mate.candidate, mate.sameAnimal, taskUpdates, mate.distanceSquared));
+        return findNearestMate(first, observations)
+            .flatMap(mate -> check.tryMate(first, mate.candidate, mate.sameAnimal, taskUpdates, mate.distanceSquared));
     }
 
     /**
