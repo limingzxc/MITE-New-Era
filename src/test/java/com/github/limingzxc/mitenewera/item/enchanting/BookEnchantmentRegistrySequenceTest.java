@@ -79,12 +79,22 @@ public class BookEnchantmentRegistrySequenceTest {
             Tickets sparse = new Tickets(16, 9, 2, 0).retain(2, index);
             BookEnchantmentSelection<Entry> actual = draw(20, sparse, X, null, A, B, null, Y, C);
             Tickets compact = new Tickets(16, 9, 2, 0).retain(2, index);
-            BookEnchantmentSelection<Entry> expected = BookEnchantmentSequence.draw(start(20, 0.5),
-                asList(X, A, B, Y, C), CONFLICTS, e -> e != Y, e -> e.minimum, e -> e.weight,
-                compact::weight, compact::index);
+            BookEnchantmentSelection<Entry> expected = BookEnchantmentSequence.draw(
+                start(20, 0.5),
+                asList(X, A, B, Y, C),
+                CONFLICTS,
+                e -> e != Y,
+                e -> e.minimum,
+                e -> e.weight,
+                compact::weight,
+                compact::index);
             compact.assertComplete();
             assertEquals(expected.requestsEnchantedBook(), actual.requestsEnchantedBook());
-            assertSame(expected.getRetained().get(), actual.getRetained().get());
+            assertSame(
+                expected.getRetained()
+                    .get(),
+                actual.getRetained()
+                    .get());
         }
     }
 
@@ -107,12 +117,8 @@ public class BookEnchantmentRegistrySequenceTest {
     @Test
     public void chargedBudgetRepeatedEntryAndMissingSourcesFailBeforeDrawing() {
         EnchantmentBudget budget = start(40, 0.5);
-        LongUnaryOperator weight = bound -> {
-            throw new AssertionError("Unexpected weight ticket");
-        };
-        IntUnaryOperator index = bound -> {
-            throw new AssertionError("Unexpected book index");
-        };
+        LongUnaryOperator weight = bound -> { throw new AssertionError("Unexpected weight ticket"); };
+        IntUnaryOperator index = bound -> { throw new AssertionError("Unexpected book index"); };
         assertThrows(IllegalArgumentException.class, () -> select(budget.charge(5), weight, index, A, null, B));
         assertThrows(IllegalArgumentException.class, () -> select(budget, weight, index, A, null, A));
         assertThrows(NullPointerException.class, () -> select(budget, null, index, A, null, B));
@@ -134,8 +140,8 @@ public class BookEnchantmentRegistrySequenceTest {
         int count = budget.getEntryCount();
         List<Entry> registered = new ArrayList<>();
         try {
-            BookEnchantmentSelection<Entry> result = BookEnchantmentRegistrySequence.draw(budget, slots, e -> e.weight,
-                e -> {
+            BookEnchantmentSelection<Entry> result = BookEnchantmentRegistrySequence
+                .draw(budget, slots, e -> e.weight, e -> {
                     registered.add(e);
                     return e.difficulty;
                 }, CONFLICTS, e -> e != Y, e -> e.minimum, weight, index);
@@ -152,12 +158,15 @@ public class BookEnchantmentRegistrySequenceTest {
 
     private static void assertEmpty(BookEnchantmentSelection<Entry> result) {
         assertFalse(result.requestsEnchantedBook());
-        assertFalse(result.getRetained().isPresent());
+        assertFalse(
+            result.getRetained()
+                .isPresent());
     }
 
     private static void assertKept(BookEnchantmentSelection<Entry> result, Entry expected, int level) {
         assertTrue(result.requestsEnchantedBook());
-        Entry retained = result.getRetained().get();
+        Entry retained = result.getRetained()
+            .get();
         assertSame(expected, retained);
         assertEquals(level, retained.level);
     }
