@@ -28,6 +28,7 @@
 [F03-22 地下世界已选候选的一次替换](F03-22.md)
 [F03-24 主世界选择器接入 BoneLord 与 InvisibleStalker 高度筛选](F03-24.md)
 [F03-25 主世界选择器接入 DemonSpider、PhaseSpider、Hellhound 高度筛选](F03-25.md)
+[F03-26 主世界选择器接入 Shadow 高度筛选](F03-26.md)
 
 [F06-02 通用装饰器单种资源尝试预算与单次门槛](F06-02.md)
 

@@ -22,29 +22,38 @@ public final class OverworldCandidateSelectionRules {
         INVISIBLE_STALKER,
         DEMON_SPIDER,
         PHASE_SPIDER,
-        HELLHOUND
+        HELLHOUND,
+        SHADOW
+    }
+
+    /** Provisional compatibility policy: without a desert fact, Shadow keeps its normal height limit. */
+    public static Optional<Candidate> select(WorldClockSnapshot snapshot, int y, boolean frozenBiome,
+        Supplier<Candidate> weightedDraw) {
+        return select(snapshot, y, frozenBiome, false, weightedDraw);
     }
 
     /**
      * Each call to weightedDraw supplies one non-null candidate from the caller's local table.
+     * Wight uses the frozen biome fact and Shadow uses the independent desert biome fact.
      * Returns the first candidate to pass its height check, or empty after 16 rejections.
      */
     public static Optional<Candidate> select(WorldClockSnapshot snapshot, int y, boolean frozenBiome,
-        Supplier<Candidate> weightedDraw) {
+        boolean desertBiome, Supplier<Candidate> weightedDraw) {
         if (snapshot.getDimensionId() != 0) {
             throw new IllegalArgumentException("An overworld snapshot is required");
         }
 
         for (int draw = 0; draw < MAX_DRAWS; draw++) {
             Candidate candidate = Objects.requireNonNull(weightedDraw.get(), "candidate");
-            if (passesHeight(candidate, snapshot, y, frozenBiome)) {
+            if (passesHeight(candidate, snapshot, y, frozenBiome, desertBiome)) {
                 return Optional.of(candidate);
             }
         }
         return Optional.empty();
     }
 
-    private static boolean passesHeight(Candidate candidate, WorldClockSnapshot snapshot, int y, boolean frozenBiome) {
+    private static boolean passesHeight(Candidate candidate, WorldClockSnapshot snapshot, int y, boolean frozenBiome,
+        boolean desertBiome) {
         switch (candidate) {
             case WIGHT:
                 return WightCandidateHeightRules.evaluate(snapshot, y, frozenBiome)
@@ -70,6 +79,9 @@ public final class OverworldCandidateSelectionRules {
                 return FixedHeightCandidate.PHASE_SPIDER.evaluate(snapshot, y) == FixedHeightCandidate.Result.ELIGIBLE;
             case HELLHOUND:
                 return FixedHeightCandidate.HELLHOUND.evaluate(snapshot, y) == FixedHeightCandidate.Result.ELIGIBLE;
+            case SHADOW:
+                return ShadowCandidateHeightRules.evaluate(snapshot, y, desertBiome)
+                    == ShadowCandidateHeightRules.Result.ELIGIBLE;
             default:
                 throw new AssertionError(candidate);
         }
