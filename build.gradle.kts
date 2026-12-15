@@ -2,7 +2,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonOutput
@@ -44,27 +46,114 @@ tasks.test {
 
 // Opt-in disposable Forge server checks. The assertions run in the actual transformed host.
 val automatedHostTests = providers.gradleProperty("hostTests").isPresent
-fun checkedIsolatedModsDirectory(taskName: String, runDirectory: File): File {
+fun managedRunMatches(worktrees: Path, projectRoot: Path, ticks: Long, runtime: Path,
+                      run: Path, home: Path, temp: Path): Boolean {
+    val label = projectRoot.parent.fileName.toString()
+    val tag = "$label-$ticks"
+    return projectRoot.parent.parent == worktrees && projectRoot.fileName.toString() == "MITE-New-Era" &&
+        label.matches(Regex("[a-zA-Z0-9_-]+")) && home == runtime.resolve("gradle") &&
+        run == runtime.resolve("trees/$tag/run") && temp == runtime.resolve("tmp/$tag")
+}
+
+// A Windows junction is not necessarily reported as a symbolic link. Check every physical component.
+fun physicalEntry(path: Path): Boolean {
+    val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+    return !attrs.isSymbolicLink && !attrs.isOther && path.toRealPath() == path
+}
+
+fun physicalDirectory(path: Path): Boolean =
+    Files.notExists(path, LinkOption.NOFOLLOW_LINKS) || (Files.isDirectory(path) && physicalEntry(path))
+
+fun checkedRunRoot(): Path {
     val projectRoot = layout.projectDirectory.asFile.toPath().toRealPath()
-    val runRoot = projectRoot.resolve("run")
+    val local = projectRoot.resolve("run")
+    if (physicalDirectory(local)) return local
+    check(File.separatorChar == '\\' && !Files.isSymbolicLink(local) && Files.isDirectory(local)) {
+        "Refusing non-managed run link: $local"
+    }
+    val worktrees = File("C:/Users/PC/.codex/worktrees").toPath()
+    val runtime = File("D:/MITE-Codex-Storage/runtime").toPath()
+    val home = File(checkNotNull(System.getenv("GRADLE_USER_HOME"))).toPath()
+    val temp = File(checkNotNull(System.getenv("TEMP"))).toPath()
+    val created = Files.readAttributes(projectRoot, BasicFileAttributes::class.java).creationTime().toInstant()
+    // .NET CreationTimeUtc.Ticks counts 100 ns intervals from 0001-01-01.
+    val ticks = 621355968000000000L + created.epochSecond * 10000000L + created.nano / 100
+    val run = local.toRealPath()
+    check(managedRunMatches(worktrees, projectRoot, ticks, runtime, run, home, temp) &&
+        layout.projectDirectory.asFile.toPath().toAbsolutePath().normalize() == projectRoot &&
+        gradle.gradleUserHomeDir.toPath().toRealPath() == home &&
+        listOf(projectRoot, home, temp, run).all { path ->
+            Files.isDirectory(path) && generateSequence(path) { it.parent }.all(::physicalDirectory)
+        }) { "Refusing unverified managed run directory: $local -> $run (TEMP=$temp)" }
+    return run
+}
+
+fun checkedIsolatedModsDirectory(taskName: String, runDirectory: File): File {
+    val runRoot = checkedRunRoot()
     val isolatedRun = runDirectory.toPath().toAbsolutePath().normalize()
     val isolatedMods = isolatedRun.resolve("mods")
     check(isolatedRun.parent == runRoot &&
         isolatedRun.fileName.toString() in setOf("host-tests-$taskName", "client-smoke-$taskName") &&
-        listOf(runRoot, isolatedRun, isolatedMods).all { path ->
-            !Files.isSymbolicLink(path) &&
-                (!Files.exists(path, LinkOption.NOFOLLOW_LINKS) || path.toRealPath() == path)
-        }) {
+        listOf(runRoot, isolatedRun, isolatedMods).all(::physicalDirectory)) {
         "Refusing linked or non-isolated run/mods directory: $isolatedMods"
+    }
+    // Refuse nested redirects before touching a world, writing server.properties or replacing stale mods.
+    if (Files.exists(isolatedRun)) {
+        Files.walk(isolatedRun).use { paths ->
+            paths.forEach { path ->
+                check(physicalEntry(path)) {
+                    "Refusing redirected host fixture entry: $path"
+                }
+            }
+        }
     }
     return isolatedMods.toFile()
 }
+
+val verifyHostIsolation by tasks.registering {
+    doLast {
+        val runtime = layout.buildDirectory.get().asFile.toPath().resolve("fixture-runtime")
+        val worktrees = runtime.resolve("worktrees")
+        val home = runtime.resolve("gradle")
+        for (label in listOf("fcd1", "mit-int-test_1")) {
+            val projectRoot = worktrees.resolve("$label/MITE-New-Era")
+            val tree = runtime.resolve("trees/$label-123")
+            val managed = tree.resolve("run")
+            val temp = runtime.resolve("tmp/$label-123")
+            fun matches(project: Path = projectRoot, ticks: Long = 123L, run: Path = managed,
+                        cache: Path = home, tmp: Path = temp) =
+                managedRunMatches(worktrees, project, ticks, runtime, run, cache, tmp)
+            check(matches())
+            check(!matches(project = worktrees.resolve("other/MITE-New-Era")))
+            check(!matches(project = runtime.resolve("$label/MITE-New-Era")))
+            check(!matches(ticks = 124L))
+            check(!matches(run = tree.resolve("other")))
+            check(!matches(cache = runtime.resolve("other")))
+            check(!matches(tmp = tree.resolve("tmp")))
+            check(!matches(tmp = runtime.resolve("tmp/other-123")))
+        }
+        val root = checkedRunRoot()
+        val server = root.resolve("host-tests-runServer")
+        check(checkedIsolatedModsDirectory("runServer", server.toFile()).toPath() == server.resolve("mods"))
+        for (invalid in listOf(root.resolve("other"), root.resolve("host-tests-runObfServer"),
+            root.resolve("other/host-tests-runServer"), root.parent.resolve("host-tests-runServer"))) {
+            check(runCatching { checkedIsolatedModsDirectory("runServer", invalid.toFile()) }
+                .exceptionOrNull() is IllegalStateException)
+        }
+        logger.lifecycle("B04-09 host isolation: managed root and isolated path checks passed")
+    }
+}
+tasks.named("check") { dependsOn(verifyHostIsolation) }
+
 fun stageObfuscatedMods(taskName: String, runDirectory: File) {
     val isolatedMods = checkedIsolatedModsDirectory(taskName, runDirectory)
     val isolatedRun = isolatedMods.parentFile
     val report = layout.buildDirectory.file("reports/delivery/obf-staging-$taskName.json").get().asFile
     Files.deleteIfExists(report.toPath())
-    val preparedMods = layout.projectDirectory.dir("run/obfuscated/mods").asFile
+    val preparedMods = isolatedRun.parentFile.resolve("obfuscated/mods")
+    check(physicalDirectory(preparedMods.parentFile.toPath()) && physicalDirectory(preparedMods.toPath())) {
+        "Refusing redirected prepared mods: $preparedMods"
+    }
     val mainJar = tasks.named<Jar>("jar").get()
     val currentJarName = "${mainJar.archiveBaseName.get()}-${mainJar.archiveVersion.get()}.jar"
     val currentJar = File(mainJar.destinationDirectory.get().asFile, currentJarName)
@@ -106,7 +195,7 @@ tasks.withType<JavaExec>().configureEach {
     val taskName = name
     if (taskName in setOf("runServer", "runObfServer") && automatedHostTests) {
         val hostReportFile = layout.buildDirectory.file("test-results/host/TEST-$taskName.xml").get().asFile
-        val hostRunDirectory = layout.projectDirectory.dir("run/host-tests-$taskName").asFile
+        val hostRunDirectory = checkedRunRoot().resolve("host-tests-$taskName").toFile()
         workingDir(hostRunDirectory)
         standardInput = ByteArrayInputStream(ByteArray(0))
         systemProperty("mitenewera.enableHostTests", "true")
@@ -149,14 +238,14 @@ tasks.withType<JavaExec>().configureEach {
                 "C01-05-gravel-item-metadata",
                 "A03-02-real-player-clone", "B03-02-nutrition-persistence",
                 "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
-                "B06-09-empty-food-movement", "A03-03-corrupt-player-state-load"))) {
+                "B06-09-empty-food-movement", "B04-09-ordinary-food-use", "A03-03-corrupt-player-state-load"))) {
                 "Required Forge host check is missing: $ids"
             }
         }
     }
     if (taskName in setOf("runClient", "runObfClient") && providers.gradleProperty("clientSmoke").isPresent) {
         val smokeReportFile = layout.buildDirectory.file("test-results/client/TEST-$taskName.xml").get().asFile
-        val smokeRunDirectory = layout.projectDirectory.dir("run/client-smoke-$taskName").asFile
+        val smokeRunDirectory = checkedRunRoot().resolve("client-smoke-$taskName").toFile()
         workingDir(smokeRunDirectory)
         systemProperty("mitenewera.runClientSmoke", "true")
         systemProperty("mitenewera.clientSmokeReport", smokeReportFile.absolutePath)

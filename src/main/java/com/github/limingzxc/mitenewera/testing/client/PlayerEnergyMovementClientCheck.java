@@ -6,6 +6,8 @@ import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.profiler.Profiler;
@@ -91,11 +93,42 @@ public final class PlayerEnergyMovementClientCheck {
             player.isCollidedHorizontally = true;
             player.onLivingUpdate();
             require(!player.isSprinting(), "Vanilla collision must still cancel sprint");
+            verifyFoodPrediction(player);
         } finally {
             minecraft.playerController = original;
             MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(world));
             handler.cleanup();
         }
+    }
+
+    private static void verifyFoodPrediction(EntityPlayerSP player) {
+        player.isCollidedHorizontally = false;
+        PlayerState state = PlayerStateModule.get(player);
+        ItemStack apple = new ItemStack(Items.apple, 2);
+        player.inventory.setInventorySlotContents(player.inventory.currentItem, apple);
+        player.getFoodStats()
+            .setFoodLevel(20);
+        state.applySnapshot(
+            PlayerState.createNewPlayer()
+                .toNBT());
+        apple.useItemRightClick(player.worldObj, player);
+        require(!player.isUsingItem(), "B04-09 disabled snapshot must preserve vanilla full-food refusal");
+        snapshot(player, 0, 0);
+        apple.useItemRightClick(player.worldObj, player);
+        require(player.getItemInUse() == apple && player.getItemInUseCount() == 32, "B04-09 prediction missing");
+        player.getFoodStats()
+            .setFoodLevel(0);
+        NBTTagCompound before = state.toNBT();
+        apple.onFoodEaten(player.worldObj, player);
+        require(
+            before.equals(state.toNBT()) && apple.stackSize == 2
+                && player.getFoodStats()
+                    .getFoodLevel() == 0,
+            "B04-09 client finish must not predict consumption or either reward");
+        player.clearItemInUse();
+        snapshot(player, 2, 1);
+        doubleTap(player);
+        require(player.isSprinting(), "B04-09 apple snapshot must restore local sprint despite vanilla food zero");
     }
 
     private static void doubleTap(EntityPlayerSP player) {
