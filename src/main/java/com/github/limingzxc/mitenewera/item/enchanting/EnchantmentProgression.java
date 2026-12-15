@@ -14,7 +14,9 @@ import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentCheckout.DrawD
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules.ExperienceChange;
 
-/** G02-13, G02-36, G02-38. One selection against a caller-owned balance. The projection includes any requested debit. */
+/**
+ * G02-13, G02-36, G02-38. One selection against a caller-owned balance. The projection includes any requested debit.
+ */
 public final class EnchantmentProgression {
 
     private final Optional<Decision> payment;

@@ -75,8 +75,7 @@ public class BookEnchantmentProgressionTest {
     @Test
     public void oneXpShortGivesNeitherConversionNorGrowth() {
         // No assumptions about ticket consumption when the balance is insufficient.
-        BookProjection<Entry> result = draw(offers, 2, 1599, 0.5, asList(A, B), b -> 0, b -> 0, Float.NaN, 8, 8)
-            .get();
+        BookProjection<Entry> result = draw(offers, 2, 1599, 0.5, asList(A, B), b -> 0, b -> 0, Float.NaN, 8, 8).get();
         assertRefused(result, Outcome.INSUFFICIENT_RAW_XP);
     }
 
@@ -114,8 +113,7 @@ public class BookEnchantmentProgressionTest {
             sizes.add(bound);
             return 1;
         };
-        BookProjection<Entry> result = draw(offers, 3, 2600, 0.5, asList(A, B, C), tickets, index, 12.5f, 6, 11)
-            .get();
+        BookProjection<Entry> result = draw(offers, 3, 2600, 0.5, asList(A, B, C), tickets, index, 12.5f, 6, 11).get();
         BookDecision<Entry> draw = result.getDraw();
         Decision payment = draw.getPayment();
         BookEnchantmentSelection<Entry> conversion = draw.getConversionRequest()
@@ -207,9 +205,9 @@ public class BookEnchantmentProgressionTest {
         assertEquals(nutrition, change.getNutrition());
     }
 
-    private static Optional<BookProjection<Entry>> draw(EnchantmentCheckout checkout, int tier, int rawXp,
-        double roll, List<Entry> candidates, LongUnaryOperator tickets, IntUnaryOperator index, float health,
-        int satiation, int nutrition) {
+    private static Optional<BookProjection<Entry>> draw(EnchantmentCheckout checkout, int tier, int rawXp, double roll,
+        List<Entry> candidates, LongUnaryOperator tickets, IntUnaryOperator index, float health, int satiation,
+        int nutrition) {
         return EnchantmentProgression.drawBook(
             checkout,
             tier,
