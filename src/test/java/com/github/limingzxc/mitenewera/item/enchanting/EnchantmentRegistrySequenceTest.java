@@ -173,7 +173,11 @@ public class EnchantmentRegistrySequenceTest {
             occupied.removeIf(e -> e == null);
             assertEquals(occupied, weights);
             assertEquals(occupied, difficulties);
-            assertEquals(result.getSelected().size(), result.getBudget().getEntryCount());
+            assertEquals(
+                result.getSelected()
+                    .size(),
+                result.getBudget()
+                    .getEntryCount());
             return result;
         } finally {
             tickets.assertExhausted();
@@ -185,11 +189,23 @@ public class EnchantmentRegistrySequenceTest {
 
     @SafeVarargs
     private static <T> void assertResult(EnchantmentSequence<T> result, long remaining, T... expected) {
-        assertEquals(remaining, result.getBudget().getRemaining());
-        assertEquals(expected.length, result.getBudget().getEntryCount());
-        assertEquals(expected.length, result.getSelected().size());
+        assertEquals(
+            remaining,
+            result.getBudget()
+                .getRemaining());
+        assertEquals(
+            expected.length,
+            result.getBudget()
+                .getEntryCount());
+        assertEquals(
+            expected.length,
+            result.getSelected()
+                .size());
         for (int i = 0; i < expected.length; i++) {
-            assertSame(expected[i], result.getSelected().get(i));
+            assertSame(
+                expected[i],
+                result.getSelected()
+                    .get(i));
         }
     }
 

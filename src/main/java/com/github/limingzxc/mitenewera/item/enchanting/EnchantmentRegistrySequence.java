@@ -20,9 +20,8 @@ public final class EnchantmentRegistrySequence {
      * The caller supplies stable item facts, including the separate minimum used for selection and cost.
      */
     public static <T> EnchantmentSequence<T> draw(EnchantmentBudget initial, List<T> slots,
-        ToIntFunction<? super T> rarityStandardWeight, ToIntFunction<? super T> difficulty,
-        BiPredicate<T, T> conflicts, Predicate<T> applicable, ToIntFunction<T> minimumDifficulty,
-        LongUnaryOperator nextLong) {
+        ToIntFunction<? super T> rarityStandardWeight, ToIntFunction<? super T> difficulty, BiPredicate<T, T> conflicts,
+        Predicate<T> applicable, ToIntFunction<T> minimumDifficulty, LongUnaryOperator nextLong) {
         Objects.requireNonNull(initial, "initial");
         Objects.requireNonNull(conflicts, "conflicts");
         Objects.requireNonNull(applicable, "applicable");
