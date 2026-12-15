@@ -17,7 +17,9 @@ public final class OverworldCandidateSelectionRules {
         WIGHT,
         REVENANT,
         VAMPIRE_BAT,
-        NIGHTWING
+        NIGHTWING,
+        BONE_LORD,
+        INVISIBLE_STALKER
     }
 
     /**
@@ -53,6 +55,12 @@ public final class OverworldCandidateSelectionRules {
             case NIGHTWING:
                 return NightwingCandidateHeightRules.evaluate(snapshot, y)
                     == NightwingCandidateHeightRules.Result.ELIGIBLE;
+            case BONE_LORD:
+                return BoneLordCandidateHeightRules.evaluate(snapshot, y)
+                    == BoneLordCandidateHeightRules.Result.ELIGIBLE;
+            case INVISIBLE_STALKER:
+                return InvisibleStalkerCandidateHeightRules.evaluate(snapshot, y)
+                    == InvisibleStalkerCandidateHeightRules.Result.ELIGIBLE;
             default:
                 throw new AssertionError(candidate);
         }
