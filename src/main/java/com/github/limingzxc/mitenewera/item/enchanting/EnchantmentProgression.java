@@ -3,16 +3,18 @@ package com.github.limingzxc.mitenewera.item.enchanting;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.IntUnaryOperator;
 import java.util.function.LongUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules.Decision;
+import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentCheckout.BookDecision;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentCheckout.DrawDecision;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules.ExperienceChange;
 
-/** G02-13, G02-36. One selection against a caller-owned balance. The projection includes any requested debit. */
+/** G02-13, G02-36, G02-38. One selection against a caller-owned balance. The projection includes any requested debit. */
 public final class EnchantmentProgression {
 
     private final Optional<Decision> payment;
@@ -52,6 +54,28 @@ public final class EnchantmentProgression {
         });
     }
 
+    /** Non-creative ordinary books only. Keep the checkout's payment and conversion request together. */
+    public static <T> Optional<BookProjection<T>> drawBook(EnchantmentCheckout checkout, int selectedTier, int rawXp,
+        double roll, List<T> candidates, BiPredicate<T, T> conflicts, Predicate<T> applicable,
+        ToIntFunction<T> minimumDifficulty, ToIntFunction<T> weight, LongUnaryOperator nextLong,
+        IntUnaryOperator drawIndex, float health, int satiation, int nutrition) {
+        Optional<BookDecision<T>> draw = checkout.drawBook(
+            selectedTier,
+            rawXp,
+            roll,
+            candidates,
+            conflicts,
+            applicable,
+            minimumDifficulty,
+            weight,
+            nextLong,
+            drawIndex);
+        return draw.map(result -> {
+            Optional<ExperienceChange> change = projectChange(result.getPayment(), rawXp, health, satiation, nutrition);
+            return new BookProjection<>(result, change);
+        });
+    }
+
     private static Optional<ExperienceChange> projectChange(Decision payment, int rawXp, float health, int satiation,
         int nutrition) {
         int delta = payment.getRequestedRawXpDelta();
@@ -70,6 +94,25 @@ public final class EnchantmentProgression {
         }
 
         public DrawDecision<T> getDraw() {
+            return draw;
+        }
+
+        public Optional<ExperienceChange> getChange() {
+            return change;
+        }
+    }
+
+    public static final class BookProjection<T> {
+
+        private final BookDecision<T> draw;
+        private final Optional<ExperienceChange> change;
+
+        private BookProjection(BookDecision<T> draw, Optional<ExperienceChange> change) {
+            this.draw = draw;
+            this.change = change;
+        }
+
+        public BookDecision<T> getDraw() {
             return draw;
         }
 
