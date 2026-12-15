@@ -128,9 +128,7 @@ public class CowWaterCycleTest {
     public void clientAndEarlyServerPhaseDoNotDrawOrSettle() {
         CowWaterCycle cycle = cycle(true, WATER, SNOW);
         State initial = adult(.15f);
-        CowWellnessCycleRules.RandomSource forbidden = bound -> {
-            throw new AssertionError("Unexpected cycle draw");
-        };
+        CowWellnessCycleRules.RandomSource forbidden = bound -> { throw new AssertionError("Unexpected cycle draw"); };
 
         Result client = cycle.step(initial, false, true, forbidden);
         Result early = cycle.step(initial, true, false, forbidden);
