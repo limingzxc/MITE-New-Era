@@ -4,9 +4,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import com.github.limingzxc.mitenewera.world.spawn.EarthElementalSpawnRules.Ground;
 import com.github.limingzxc.mitenewera.world.time.WorldClockSnapshot;
 
-/** WORLD-010 selection for the supported overworld candidates at one position. */
+/** WORLD-010 selection at one overworld position, including COMBAT-010 for Earth Elementals. */
 public final class OverworldCandidateSelectionRules {
 
     private static final int MAX_DRAWS = 16;
@@ -23,7 +24,8 @@ public final class OverworldCandidateSelectionRules {
         DEMON_SPIDER,
         PHASE_SPIDER,
         HELLHOUND,
-        SHADOW
+        SHADOW,
+        EARTH_ELEMENTAL
     }
 
     /** Provisional compatibility policy: without a desert fact, Shadow keeps its normal height limit. */
@@ -32,28 +34,35 @@ public final class OverworldCandidateSelectionRules {
         return select(snapshot, y, frozenBiome, false, weightedDraw);
     }
 
+    /** Both legacy entries lack ground information and provisionally reject Earth Elementals. */
+    public static Optional<Candidate> select(WorldClockSnapshot snapshot, int y, boolean frozenBiome,
+        boolean desertBiome, Supplier<Candidate> weightedDraw) {
+        return select(snapshot, y, frozenBiome, desertBiome, null, weightedDraw);
+    }
+
     /**
      * Each call to weightedDraw supplies one non-null candidate from the caller's local table.
      * Wight uses the frozen biome fact and Shadow uses the independent desert biome fact.
-     * Returns the first candidate to pass its height check, or empty after 16 rejections.
+     * Only Earth Elementals use the caller's classification of the block below (null if unknown).
+     * Returns the first eligible candidate, or empty after 16 rejections.
      */
     public static Optional<Candidate> select(WorldClockSnapshot snapshot, int y, boolean frozenBiome,
-        boolean desertBiome, Supplier<Candidate> weightedDraw) {
+        boolean desertBiome, Ground ground, Supplier<Candidate> weightedDraw) {
         if (snapshot.getDimensionId() != 0) {
             throw new IllegalArgumentException("An overworld snapshot is required");
         }
 
         for (int draw = 0; draw < MAX_DRAWS; draw++) {
             Candidate candidate = Objects.requireNonNull(weightedDraw.get(), "candidate");
-            if (passesHeight(candidate, snapshot, y, frozenBiome, desertBiome)) {
+            if (isEligible(candidate, snapshot, y, frozenBiome, desertBiome, ground)) {
                 return Optional.of(candidate);
             }
         }
         return Optional.empty();
     }
 
-    private static boolean passesHeight(Candidate candidate, WorldClockSnapshot snapshot, int y, boolean frozenBiome,
-        boolean desertBiome) {
+    private static boolean isEligible(Candidate candidate, WorldClockSnapshot snapshot, int y, boolean frozenBiome,
+        boolean desertBiome, Ground ground) {
         switch (candidate) {
             case WIGHT:
                 return WightCandidateHeightRules.evaluate(snapshot, y, frozenBiome)
@@ -82,6 +91,9 @@ public final class OverworldCandidateSelectionRules {
             case SHADOW:
                 return ShadowCandidateHeightRules.evaluate(snapshot, y, desertBiome)
                     == ShadowCandidateHeightRules.Result.ELIGIBLE;
+            case EARTH_ELEMENTAL:
+                return EarthElementalCandidateRules.evaluate(snapshot, y, ground)
+                    == EarthElementalCandidateRules.Result.ELIGIBLE;
             default:
                 throw new AssertionError(candidate);
         }
