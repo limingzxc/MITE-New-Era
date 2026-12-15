@@ -4,6 +4,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.IntUnaryOperator;
 import java.util.function.LongUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
@@ -11,11 +12,12 @@ import java.util.function.ToIntFunction;
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules;
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules.Branch;
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules.Decision;
+import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules.Outcome;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.ItemKind;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.Quotes;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.TableType;
 
-/** G02-10, G02-15, G02-34 / ADV-002 and ADV-003. Uses one immutable quote set for selection and payment. */
+/** G02-10, G02-15, G02-34, G02-37 / ADV-002 and ADV-003. Uses one immutable quote set for selection and payment. */
 public final class EnchantmentCheckout {
 
     private final Quotes quotes;
@@ -79,6 +81,43 @@ public final class EnchantmentCheckout {
             !sequence.getSelected()
                 .isEmpty());
         return Optional.of(new DrawDecision<>(sequence, decision));
+    }
+
+    /**
+     * The caller confirms a non-creative ordinary book and supplies candidates with levels already set.
+     * Drawing before payment is provisional. Random consumption on insufficient XP remains unspecified.
+     */
+    public <T> Optional<BookDecision<T>> drawBook(int selectedTier, int rawXp, double roll, List<T> candidates,
+        BiPredicate<T, T> conflicts, Predicate<T> applicable, ToIntFunction<T> minimumDifficulty,
+        ToIntFunction<T> weight, LongUnaryOperator nextLong, IntUnaryOperator drawIndex) {
+        int quote = selectedQuote(selectedTier);
+        if (quote <= 0 || itemKind != ItemKind.REGULAR) return Optional.empty();
+
+        EnchantmentBudget initial = EnchantmentBudget.start(quote, roll);
+        BookEnchantmentSelection<T> selection = BookEnchantmentSequence
+            .draw(initial, candidates, conflicts, applicable, minimumDifficulty, weight, nextLong, drawIndex);
+        Decision decision = payment(quote, rawXp, false, selection.requestsEnchantedBook());
+        return Optional.of(new BookDecision<>(selection, decision));
+    }
+
+    public static final class BookDecision<T> {
+
+        private final Decision payment;
+        private final Optional<BookEnchantmentSelection<T>> conversionRequest;
+
+        private BookDecision(BookEnchantmentSelection<T> book, Decision payment) {
+            this.payment = payment;
+            conversionRequest = payment.getOutcome() == Outcome.ENCHANT_ITEM ? Optional.of(book) : Optional.empty();
+        }
+
+        public Decision getPayment() {
+            return payment;
+        }
+
+        /** Only a successful payment decision authorizes conversion of the book. */
+        public Optional<BookEnchantmentSelection<T>> getConversionRequest() {
+            return conversionRequest;
+        }
     }
 
     public static final class DrawDecision<T> {
