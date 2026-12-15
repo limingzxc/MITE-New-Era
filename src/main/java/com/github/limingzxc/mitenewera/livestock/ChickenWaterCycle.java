@@ -55,7 +55,7 @@ public final class ChickenWaterCycle {
         if (!serverSide || !cycleDue) {
             return Optional.empty();
         }
-        return Optional.of(
-            ChickenWellnessCycleRules.step(before, production, child, environment, featherInventoryFull, random));
+        return Optional
+            .of(ChickenWellnessCycleRules.step(before, production, child, environment, featherInventoryFull, random));
     }
 }
