@@ -1,7 +1,12 @@
 package com.github.limingzxc.mitenewera.item.enchanting;
 
 import java.util.Iterator;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.BiPredicate;
+import java.util.function.LongUnaryOperator;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules;
 import com.github.limingzxc.mitenewera.item.enchant.EnchantPaymentRules.Branch;
@@ -10,7 +15,7 @@ import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.Ite
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.Quotes;
 import com.github.limingzxc.mitenewera.item.enchanting.EnchantmentQuoteRules.TableType;
 
-/** G02-10, G02-15 / ADV-002 and ADV-003. Uses one immutable quote set for selection and payment. */
+/** G02-10, G02-15, G02-34 / ADV-002 and ADV-003. Uses one immutable quote set for selection and payment. */
 public final class EnchantmentCheckout {
 
     private final Quotes quotes;
@@ -52,6 +57,42 @@ public final class EnchantmentCheckout {
         }
         Decision decision = payment(quote, rawXp, false, budget.getEntryCount() > 0);
         return Optional.of(new BudgetedDecision(budget, decision));
+    }
+
+    /**
+     * Non-creative regular items other than books. The caller supplies stable candidate facts.
+     * Resolving the sequence before payment is provisional. Host random consumption is unspecified.
+     */
+    public <T> Optional<DrawDecision<T>> drawRegular(int selectedTier, int rawXp, double roll, List<T> candidates,
+        BiPredicate<T, T> conflicts, Predicate<T> applicable, ToIntFunction<T> minimumDifficulty,
+        ToIntFunction<T> weight, LongUnaryOperator nextLong) {
+        int quote = selectedQuote(selectedTier);
+        if (quote <= 0 || itemKind != ItemKind.REGULAR) return Optional.empty();
+
+        EnchantmentBudget initial = EnchantmentBudget.start(quote, roll);
+        EnchantmentSequence<T> sequence = EnchantmentSequence
+            .draw(initial, candidates, conflicts, applicable, minimumDifficulty, weight, nextLong);
+        Decision decision = payment(quote, rawXp, false, !sequence.getSelected().isEmpty());
+        return Optional.of(new DrawDecision<>(sequence, decision));
+    }
+
+    public static final class DrawDecision<T> {
+
+        private final EnchantmentSequence<T> sequence;
+        private final Decision payment;
+
+        private DrawDecision(EnchantmentSequence<T> sequence, Decision payment) {
+            this.sequence = sequence;
+            this.payment = payment;
+        }
+
+        public EnchantmentSequence<T> getSequence() {
+            return sequence;
+        }
+
+        public Decision getPayment() {
+            return payment;
+        }
     }
 
     public static final class BudgetedDecision {
