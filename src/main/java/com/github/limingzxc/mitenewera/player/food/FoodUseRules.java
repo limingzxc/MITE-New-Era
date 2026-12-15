@@ -247,6 +247,13 @@ public final class FoodUseRules {
             return Reason.INTERRUPTED;
         }
 
+        /** Preflight only. The host still calls finish at the actual item callback and rechecks the live stack. */
+        boolean canFinish(HeldStack current, State state, Context context) {
+            return !ended && ticksUsed == ORDINARY_FOOD_USE_TICKS
+                && startedWith.matches(current)
+                && query(definition, current, state, context) == Reason.ALLOWED;
+        }
+
         public FinishResult finish(HeldStack current, State state, Context context) {
             Reason reason = revalidate(current, state, context);
             if (reason != Reason.ALLOWED) return new FinishResult(reason, null);

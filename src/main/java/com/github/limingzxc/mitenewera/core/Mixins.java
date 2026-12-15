@@ -60,6 +60,13 @@ public enum Mixins implements IMixins {
         .addCommonMixins("player.MixinFoodStats_Metabolism")
         .setPhase(Phase.EARLY)),
 
+    B04_ORDINARY_FOOD_USE(new MixinBuilder("B04-09 opt-in apple and bread use")
+        .addCommonMixins(
+            "item.MixinItemFood_OrdinaryUse",
+            "player.MixinEntityPlayer_OrdinaryUse",
+            "player.MixinNetHandlerPlayServer_OrdinaryUse")
+        .setPhase(Phase.EARLY)),
+
     B06_EMPTY_FOOD_MOVEMENT(new MixinBuilder("B06-09 empty-food movement slowdown and sprint gate")
         .addCommonMixins("player.MixinEntityPlayer_EmptyFoodMovement", "player.MixinEntityLivingBase_SprintEnergy")
         .addClientMixins("client.MixinEntityPlayerSP_SprintEnergy")
