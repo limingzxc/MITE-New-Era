@@ -17,6 +17,7 @@ import org.lwjgl.opengl.Display;
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.content.R196ContentItems;
 import com.github.limingzxc.mitenewera.diagnostics.A01MixinDiagnostics;
+import com.github.limingzxc.mitenewera.harvest.drop.GravelHarvestClientCheck;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
@@ -88,6 +89,7 @@ public final class ClientStartupSmoke {
                 }
                 FurnaceOutputPickupClientCheck.verify();
                 PlayerEnergyMovementClientCheck.verify();
+                GravelHarvestClientCheck.verify();
                 if (Items.flint.getItemStackLimit() != 16 || !Item.getItemFromBlock(Blocks.gravel)
                     .getHasSubtypes()
                     || Item.getItemFromBlock(Blocks.gravel)

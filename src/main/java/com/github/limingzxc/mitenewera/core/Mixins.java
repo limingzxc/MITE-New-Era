@@ -41,6 +41,9 @@ public enum Mixins implements IMixins {
         .addCommonMixins("item.MixinItem_GravelMetadata", "block.MixinBlock_GravelItemMetadata")
         .setPhase(Phase.EARLY)),
 
+    C04_GRAVEL_HARVEST(new MixinBuilder("C04 layered gravel harvest").addCommonMixins("block.MixinBlock_GravelHarvest")
+        .setPhase(Phase.EARLY)),
+
     B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 opt-in progression bridge")
         .addCommonMixins(
             "player.MixinEntityPlayer_ProgressionBridge",

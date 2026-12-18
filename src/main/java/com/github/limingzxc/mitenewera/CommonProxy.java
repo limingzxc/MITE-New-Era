@@ -6,6 +6,7 @@ import com.github.limingzxc.mitenewera.content.R196ContentItemsHostCheck;
 import com.github.limingzxc.mitenewera.content.R196GravelItemContent;
 import com.github.limingzxc.mitenewera.content.R196GravelMaterialItemsHostCheck;
 import com.github.limingzxc.mitenewera.harvest.HarvestHostCheck;
+import com.github.limingzxc.mitenewera.harvest.drop.GravelHarvestHostCheck;
 import com.github.limingzxc.mitenewera.inventory.FurnaceOutputPickupHostCheck;
 import com.github.limingzxc.mitenewera.item.HighDurabilityTestItems;
 import com.github.limingzxc.mitenewera.item.repair.VanillaRepairHostCheck;
@@ -47,6 +48,7 @@ public class CommonProxy {
         HostRuleTestRunner.register(new R196ContentItemsHostCheck());
         HostRuleTestRunner.register(new R196GravelMaterialItemsHostCheck());
         HostRuleTestRunner.register(new GravelItemMetadataHostCheck());
+        HostRuleTestRunner.register(new GravelHarvestHostCheck());
         HostRuleTestRunner.register(new FurnaceOutputPickupHostCheck());
         HostRuleTestRunner.register(new ProgressionHostCheck());
         HostRuleTestRunner.register(new WorldClockHostCheck());
