@@ -44,6 +44,9 @@ public enum Mixins implements IMixins {
     C04_GRAVEL_HARVEST(new MixinBuilder("C04 layered gravel harvest").addCommonMixins("block.MixinBlock_GravelHarvest")
         .setPhase(Phase.EARLY)),
 
+    G03_COW_HIDE(new MixinBuilder("G03-COW-HIDE ordinary cow leather").addCommonMixins("entity.MixinEntityCow_Hide")
+        .setPhase(Phase.EARLY)),
+
     B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 opt-in progression bridge")
         .addCommonMixins(
             "player.MixinEntityPlayer_ProgressionBridge",

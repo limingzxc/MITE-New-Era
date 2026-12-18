@@ -10,6 +10,7 @@ import com.github.limingzxc.mitenewera.harvest.drop.GravelHarvestHostCheck;
 import com.github.limingzxc.mitenewera.inventory.FurnaceOutputPickupHostCheck;
 import com.github.limingzxc.mitenewera.item.HighDurabilityTestItems;
 import com.github.limingzxc.mitenewera.item.repair.VanillaRepairHostCheck;
+import com.github.limingzxc.mitenewera.livestock.CowHideHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerCloneHostCheck;
 import com.github.limingzxc.mitenewera.player.PlayerStateLoadHostCheck;
@@ -49,6 +50,7 @@ public class CommonProxy {
         HostRuleTestRunner.register(new R196GravelMaterialItemsHostCheck());
         HostRuleTestRunner.register(new GravelItemMetadataHostCheck());
         HostRuleTestRunner.register(new GravelHarvestHostCheck());
+        HostRuleTestRunner.register(new CowHideHostCheck());
         HostRuleTestRunner.register(new FurnaceOutputPickupHostCheck());
         HostRuleTestRunner.register(new ProgressionHostCheck());
         HostRuleTestRunner.register(new WorldClockHostCheck());
