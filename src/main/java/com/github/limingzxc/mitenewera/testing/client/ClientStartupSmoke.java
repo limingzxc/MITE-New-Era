@@ -90,6 +90,7 @@ public final class ClientStartupSmoke {
                 FurnaceOutputPickupClientCheck.verify();
                 PlayerEnergyMovementClientCheck.verify();
                 GravelHarvestClientCheck.verify();
+                CowHideClientCheck.verify();
                 if (Items.flint.getItemStackLimit() != 16 || !Item.getItemFromBlock(Blocks.gravel)
                     .getHasSubtypes()
                     || Item.getItemFromBlock(Blocks.gravel)
