@@ -34,6 +34,7 @@ HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-h
             "A03-02-real-player-clone", "B03-02-nutrition-persistence",
             "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
             "B06-10-ground-movement",
+            "C04-02-gravel-harvest",
             "A03-03-corrupt-player-state-load", "C02-01-furnace-output-pickup", "C01-04-gravel-material-items",
             "C01-05-gravel-item-metadata", "B06-09-empty-food-movement", "B04-09-ordinary-food-use"}
 

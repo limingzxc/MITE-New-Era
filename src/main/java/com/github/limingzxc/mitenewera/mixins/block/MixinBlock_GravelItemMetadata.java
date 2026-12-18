@@ -34,8 +34,7 @@ public abstract class MixinBlock_GravelItemMetadata {
     }
 
     /**
-     * Until C04 replaces the drop selection, the native gravel/flint lottery still runs. Its flint result is not
-     * a gravel subtype and must retain damage zero, even though damageDropped now preserves nether gravel.
+     * Standalone queries and delegated drops still use native selection. Flint is never a gravel subtype.
      */
     @Inject(
         method = "getDrops(Lnet/minecraft/world/World;IIIII)Ljava/util/ArrayList;",
