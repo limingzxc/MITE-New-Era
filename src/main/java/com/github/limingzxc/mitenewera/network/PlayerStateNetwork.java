@@ -1,10 +1,15 @@
 package com.github.limingzxc.mitenewera.network;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
+import com.github.limingzxc.mitenewera.testing.pair.PairSnapshots;
+import com.github.limingzxc.mitenewera.testing.pair.QueuedSnapshotPair;
 
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -16,6 +21,8 @@ import cpw.mods.fml.relauncher.Side;
 /** Server-authoritative, server-to-client player state channel. */
 public final class PlayerStateNetwork {
 
+    // Server thread only. A connection outlives a respawn, while entity IDs can be reused.
+    private static final Map<NetHandlerPlayServer, SnapshotPublisher> STREAMS = new WeakHashMap<>();
     private static final int SYNC_SNAPSHOT = 0;
     private static final int REQUEST_SNAPSHOT = 1;
     private static SimpleNetworkWrapper channel;
@@ -71,8 +78,34 @@ public final class PlayerStateNetwork {
         return channel;
     }
 
-    public static void sendTo(EntityPlayerMP player, PlayerState state) {
-        channel().sendTo(new PlayerStateSyncMessage(player.getEntityId(), player.dimension, state.toNBT()), player);
+    public static void resetStreams() {
+        STREAMS.clear();
+    }
+
+    public static void disconnect(EntityPlayerMP player) {
+        STREAMS.remove(player.playerNetServerHandler);
+    }
+
+    private static SnapshotPublisher stream(NetHandlerPlayServer connection) {
+        return STREAMS.computeIfAbsent(connection, ignored -> new SnapshotPublisher());
+    }
+
+    /** A handler can exist before it owns a channel, or already point at a respawned player. */
+    public static boolean sendTo(EntityPlayerMP player, PlayerState state) {
+        NetHandlerPlayServer connection = player.playerNetServerHandler;
+        if (connection == null || connection.playerEntity != player || !connection.netManager.isChannelOpen()) {
+            return false;
+        }
+        SnapshotPublisher stream = stream(connection);
+        PlayerStateSyncMessage message = new PlayerStateSyncMessage(
+            player.getEntityId(),
+            player.dimension,
+            stream.generation(),
+            stream.nextSequence(),
+            state.toNBT());
+        channel().sendTo(message, player);
+        PairSnapshots.sent(player, message);
+        return true;
     }
 
     public static final class SnapshotRequestHandler implements IMessageHandler<SnapshotRequest, IMessage> {
@@ -81,18 +114,27 @@ public final class PlayerStateNetwork {
         public IMessage onMessage(SnapshotRequest message, MessageContext context) {
             final NetHandlerPlayServer connection = context.getServerHandler();
             final EntityPlayerMP player = connection.playerEntity;
+            final Thread callback = Thread.currentThread();
+            final long generation = message.generation();
             boolean queued = PlayerStateModule.enqueueServerTask(new Runnable() {
 
                 @Override
                 public void run() {
-                    if (player != null && !player.isDead
+                    if (PairSnapshots.dropFirstRequest(player, generation)) return;
+                    QueuedSnapshotPair probe = QueuedSnapshotPair.forConnection(connection);
+                    if (probe != null && probe.hold(this, player, generation, STREAMS.containsKey(connection))) return;
+                    boolean accepted = player != null && !player.isDead
                         && player.playerNetServerHandler == connection
                         && connection.playerEntity == player
                         && connection.netManager.isChannelOpen()
-                        && PlayerStateModule.allowSnapshotRequest(player)) {
+                        && stream(connection).request(generation, player.worldObj.getTotalWorldTime());
+                    boolean sent = false;
+                    if (accepted) {
+                        PairSnapshots.requested(callback, player, generation);
                         PlayerState state = PlayerStateModule.getOrCreate(player);
-                        sendTo(player, state);
+                        sent = sendTo(player, state);
                     }
+                    if (probe != null) probe.completed(this, accepted, sent, STREAMS.containsKey(connection));
                 }
             });
             if (!queued) {

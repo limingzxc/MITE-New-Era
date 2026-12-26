@@ -5,19 +5,31 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
+
 public class FoodStatsBridgeContractTest {
 
     @Test
-    public void bridgeIsDisabledUnlessExplicitlyEnabled() {
-        String previous = System.getProperty(FoodStatsBridge.ENABLE_PROPERTY);
+    public void ordinaryLoginUsesAuthoritativeFoodWithoutLaunchFlags() {
+        verifyDefaultAndOverrides(FoodStatsBridge.ENABLE_PROPERTY, FoodStatsBridge::isEnabled);
+    }
+
+    @Test
+    public void ordinaryLoginUsesLevelCapacityWithoutLaunchFlags() {
+        verifyDefaultAndOverrides(ProgressionBridge.ENABLE_PROPERTY, ProgressionBridge::isEnabled);
+    }
+
+    private static void verifyDefaultAndOverrides(String property, java.util.function.BooleanSupplier enabled) {
+        String previous = System.clearProperty(property);
         try {
-            System.clearProperty(FoodStatsBridge.ENABLE_PROPERTY);
-            assertFalse(FoodStatsBridge.isEnabled());
-            System.setProperty(FoodStatsBridge.ENABLE_PROPERTY, "true");
-            assertTrue(FoodStatsBridge.isEnabled());
+            assertTrue(property, enabled.getAsBoolean());
+            System.setProperty(property, "false");
+            assertFalse(property, enabled.getAsBoolean());
+            System.setProperty(property, "true");
+            assertTrue(property, enabled.getAsBoolean());
         } finally {
-            if (previous == null) System.clearProperty(FoodStatsBridge.ENABLE_PROPERTY);
-            else System.setProperty(FoodStatsBridge.ENABLE_PROPERTY, previous);
+            if (previous == null) System.clearProperty(property);
+            else System.setProperty(property, previous);
         }
     }
 }

@@ -12,7 +12,7 @@ import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
 
-/** B01-02 opt-in entry point; inactive in ordinary worlds until explicitly enabled. */
+/** B01-02. Authoritative XP and level projection in ordinary worlds. */
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer_ProgressionBridge {
 
@@ -29,7 +29,7 @@ public abstract class MixinEntityPlayer_ProgressionBridge {
         if (!ProgressionBridge.isEnabled()) return;
         EntityPlayer player = (EntityPlayer) (Object) this;
         if (!player.worldObj.isRemote && levels != 0) {
-            MiteNewEra.LOG.warn("Experimental progression bridge rejected an independent level write: {}", levels);
+            MiteNewEra.LOG.warn("Progression bridge rejected an independent level write: {}", levels);
         }
         callback.cancel();
     }

@@ -164,6 +164,13 @@ public class HarvestRulesTest {
     }
 
     @Test
+    public void copperHardnessStraddlesOneClickThresholdBetween853And854() {
+        Target copper = target(2.5f, 2, true);
+        assertEquals(853f / 1280f, HarvestRules.calculateProgress(copper, 853f), .000001f);
+        assertEquals(1f, HarvestRules.calculateProgress(copper, 854f), 0f);
+    }
+
+    @Test
     public void instantThresholdIsStrictAndKeepsReciprocalFloatEvaluationOrder() {
         Target target = target(3.0f / 1024.0f, 0, false);
         assertEquals(2.0f / 3.0f, HarvestRules.calculateProgress(target, 1.0f), 0.0f);

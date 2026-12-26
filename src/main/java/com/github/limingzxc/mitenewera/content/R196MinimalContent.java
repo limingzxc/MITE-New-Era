@@ -15,7 +15,7 @@ import com.github.limingzxc.mitenewera.content.ContentCatalog.QualityDefinition;
 /** A small, directly sourced definition bundle; loading it performs no game registrations. */
 public final class R196MinimalContent {
 
-    public static final String VERSION = "r196-definition-core-2026-12-12";
+    public static final String VERSION = "r196-definition-core-2026-12-14-r3";
     private static final String REFERENCE = "docs/reference/mite-r196-2026-12-11/docs/";
     private static final String EQUIPMENT = REFERENCE + "03-采集制造与装备.md";
     private static final String MATERIALS = REFERENCE + "规则图谱/材料与品质数值.md";
@@ -87,6 +87,33 @@ public final class R196MinimalContent {
                 0,
                 false,
                 false,
+                false),
+            new FoodDefinition(
+                "food:cooked_beef",
+                evidence(Availability.ACTIVE, FOOD, "SURV-011"),
+                10,
+                10,
+                0,
+                true,
+                false,
+                false),
+            new FoodDefinition(
+                "food:seeds",
+                evidence(Availability.ACTIVE, FOOD, "SURV-018"),
+                1,
+                0,
+                0,
+                false,
+                true,
+                false),
+            new FoodDefinition(
+                "food:mushroom_stew",
+                evidence(Availability.ACTIVE, FOOD, "SURV-011"),
+                2,
+                4,
+                0,
+                false,
+                false,
                 false));
         List<ItemDefinition> items = Arrays.asList(
             new ItemDefinition(
@@ -102,7 +129,10 @@ public final class R196MinimalContent {
                 Collections.singletonList("material:copper"),
                 null),
             foodCandidate("red_apple"),
-            foodCandidate("bread"));
+            foodCandidate("bread"),
+            foodCandidate("cooked_beef"),
+            foodCandidate("seeds"),
+            foodCandidate("mushroom_stew"));
         return new ContentCatalog(VERSION, qualities, materials, foods, items);
     }
 

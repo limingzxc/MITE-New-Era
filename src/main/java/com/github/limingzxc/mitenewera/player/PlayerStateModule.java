@@ -1,8 +1,7 @@
 package com.github.limingzxc.mitenewera.player;
 
-import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
+import java.util.WeakHashMap;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -14,6 +13,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.item.HighDurabilityHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
+import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridge;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
 
@@ -23,6 +23,7 @@ import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
+import cpw.mods.fml.common.gameevent.TickEvent.PlayerTickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ServerTickEvent;
 
 /** Extended-property attachment, clone transfer, and server-thread task pump. */
@@ -30,7 +31,7 @@ public final class PlayerStateModule {
 
     private static final ServerTaskQueue SERVER_TASKS = new ServerTaskQueue(256);
     private static final int TASKS_PER_TICK = 64;
-    private static final Map<UUID, Long> LAST_SNAPSHOT_REQUEST = new HashMap<UUID, Long>();
+    private static final Map<EntityPlayerMP, FoodSnapshot> LAST_FOOD = new WeakHashMap<>();
     private static boolean commonRegistered;
 
     private PlayerStateModule() {}
@@ -75,16 +76,8 @@ public final class PlayerStateModule {
     /** Integrated-server restarts must not inherit another world's queued work. */
     public static void resetServerState() {
         SERVER_TASKS.clear();
-        LAST_SNAPSHOT_REQUEST.clear();
-    }
-
-    public static boolean allowSnapshotRequest(EntityPlayerMP player) {
-        UUID id = player.getUniqueID();
-        long currentTick = player.worldObj.getTotalWorldTime();
-        Long previousTick = LAST_SNAPSHOT_REQUEST.get(id);
-        if (previousTick != null && currentTick >= previousTick && currentTick - previousTick < 20L) return false;
-        LAST_SNAPSHOT_REQUEST.put(id, currentTick);
-        return true;
+        PlayerStateNetwork.resetStreams();
+        LAST_FOOD.clear();
     }
 
     /** Forge's ASM event wrapper reflectively invokes handlers from another package. */
@@ -99,6 +92,7 @@ public final class PlayerStateModule {
 
         @SubscribeEvent
         public void onPlayerClone(Clone event) {
+            if (event.original instanceof EntityPlayerMP) LAST_FOOD.remove(event.original);
             PlayerState oldState = get(event.original);
             PlayerState newState = getOrCreate(event.entityPlayer);
             if (oldState != null && newState != null) {
@@ -114,6 +108,11 @@ public final class PlayerStateModule {
 
         @SubscribeEvent
         public void onPlayerLoggedIn(PlayerLoggedInEvent event) {
+            if (event.player instanceof EntityPlayerMP && FoodStatsBridge.isEnabled()) {
+                FoodStatsBridge.projectVanillaFields(
+                    getOrCreate(event.player),
+                    (FoodStatsBridge.Access) event.player.getFoodStats());
+            }
             syncIfServerPlayer(event.player);
         }
 
@@ -129,7 +128,24 @@ public final class PlayerStateModule {
 
         @SubscribeEvent
         public void onPlayerLoggedOut(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
-            LAST_SNAPSHOT_REQUEST.remove(event.player.getUniqueID());
+            if (event.player instanceof EntityPlayerMP) PlayerStateNetwork.disconnect((EntityPlayerMP) event.player);
+            LAST_FOOD.remove(event.player);
+        }
+
+        /** Publish HUD changes and action costs without sending a full NBT packet for each basal tick. */
+        @SubscribeEvent
+        public void onFoodChanged(PlayerTickEvent event) {
+            if (event.phase != Phase.END || !FoodStatsBridge.isEnabled() || !(event.player instanceof EntityPlayerMP)) {
+                return;
+            }
+            EntityPlayerMP player = (EntityPlayerMP) event.player;
+            if (player.playerNetServerHandler == null || player.isDead) return;
+            PlayerState state = getOrCreate(player);
+            FoodSnapshot previous = LAST_FOOD.get(player);
+            long tick = player.worldObj.getTotalWorldTime();
+            if ((previous == null || previous.shouldSend(state, tick)) && PlayerStateNetwork.sendTo(player, state)) {
+                LAST_FOOD.put(player, new FoodSnapshot(state, tick));
+            }
         }
 
         @SubscribeEvent
@@ -144,6 +160,31 @@ public final class PlayerStateModule {
                 PlayerState state = getOrCreate(player);
                 PlayerStateNetwork.sendTo((EntityPlayerMP) player, state);
             }
+        }
+    }
+
+    static final class FoodSnapshot {
+
+        private final int satiation;
+        private final int nutrition;
+        private final float hunger;
+        private final long sentAt;
+        private final boolean depleted;
+
+        FoodSnapshot(PlayerState state, long tick) {
+            satiation = state.getSatiation();
+            nutrition = state.getNutrition();
+            hunger = state.getHunger();
+            sentAt = tick;
+            depleted = state.getPhytonutrients() == 0;
+        }
+
+        boolean shouldSend(PlayerState state, long tick) {
+            if (satiation != state.getSatiation() || nutrition != state.getNutrition()
+                || depleted != (state.getPhytonutrients() == 0)) return true;
+            // Transport policy only. Always compare against the last successful send.
+            float delta = Math.abs(state.getHunger() - hunger);
+            return delta >= .1f || (delta > 0 && (tick < sentAt || tick - sentAt >= 20));
         }
     }
 }

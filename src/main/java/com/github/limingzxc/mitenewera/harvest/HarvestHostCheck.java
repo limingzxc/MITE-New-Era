@@ -3,13 +3,19 @@ package com.github.limingzxc.mitenewera.harvest;
 import java.util.Collections;
 import java.util.UUID;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldSettings.GameType;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
@@ -150,9 +156,75 @@ public final class HarvestHostCheck implements HostRuleCheck {
             creativeUpdate.getHunger() == 0.0f && state.getHunger() == 0.0f,
             "Creative mode must not charge a mining update");
         player.capabilities.isCreativeMode = false;
+        checkSurvivalMining(world, player, state, x, y, z);
     }
 
-    private static void place(WorldServer world, int x, int y, int z, net.minecraft.block.Block block) {
+    private static void checkSurvivalMining(WorldServer world, EntityPlayerMP player, PlayerState state, int x, int y,
+        int z) {
+        new NetHandlerPlayServer(MinecraftServer.getServer(), new NetworkManager(false), player);
+        ItemInWorldManager manager = player.theItemInWorldManager;
+        manager.setGameType(GameType.SURVIVAL);
+        player.setPosition(x + 1.5, y + 2, z + .5);
+        player.onGround = true;
+        player.setCurrentItemOrArmor(0, null);
+        place(world, x, y, z, Blocks.gravel);
+        float gravel = Blocks.gravel.getPlayerRelativeBlockHardness(player, world, x, y, z);
+        float expected = 1f / (512f * Blocks.gravel.getBlockHardness(world, x, y, z));
+        place(world, x, y, z, Blocks.log);
+        float wood = Blocks.log.getPlayerRelativeBlockHardness(player, world, x, y, z);
+        boolean removed = manager.tryHarvestBlock(x, y, z);
+        require(
+            Math.abs(gravel - expected) < .000001f && wood == 0 && !removed && world.getBlock(x, y, z) == Blocks.log,
+            "Bare hand gravel progress " + gravel
+                + " expected "
+                + expected
+                + ", wood "
+                + wood
+                + ", removed "
+                + removed);
+        require(
+            ForgeEventFactory.onPlayerInteract(player, Action.LEFT_CLICK_BLOCK, x, y, z, 1, world)
+                .isCanceled(),
+            "An empty hand must not start a log dig");
+        for (Block block : new Block[] { Blocks.log2, Blocks.planks, Blocks.stone, Blocks.cobblestone,
+            Blocks.sandstone }) {
+            place(world, x, y, z, block);
+            require(
+                block.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0 && !manager.tryHarvestBlock(x, y, z),
+                "Missing required tool for " + block);
+        }
+        for (Block block : new Block[] { Blocks.sand, Blocks.grass, Blocks.dirt, Blocks.clay, Blocks.gravel }) {
+            place(world, x, y, z, block);
+            float progress = block.getPlayerRelativeBlockHardness(player, world, x, y, z);
+            require(
+                Math.abs(progress - 1f / (512f * block.getBlockHardness(world, x, y, z))) < .000001f,
+                "Incorrect hand progress for " + block);
+        }
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.iron_shovel));
+        require(
+            Math.abs(Blocks.gravel.getPlayerRelativeBlockHardness(player, world, x, y, z) - expected * 6f) < .000001f,
+            "Shovel efficiency must apply exactly once");
+        place(world, x, y, z, Blocks.log);
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.iron_pickaxe));
+        require(
+            Blocks.log.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0 && !manager.tryHarvestBlock(x, y, z),
+            "Wrong tool must not remove a log");
+        player.setCurrentItemOrArmor(0, new ItemStack(Items.iron_axe));
+        require(
+            !ForgeEventFactory.onPlayerInteract(player, Action.LEFT_CLICK_BLOCK, x, y, z, 1, world)
+                .isCanceled() && Blocks.log.getPlayerRelativeBlockHardness(player, world, x, y, z) > 0,
+            "Axe must start and advance");
+        state.setFoodState(0, 0, 0f, 0f, 0f, 0f);
+        require(
+            Blocks.log.getPlayerRelativeBlockHardness(player, world, x, y, z) == 0 && !manager.tryHarvestBlock(x, y, z),
+            "No energy must reject a positive-hardness action even with an axe");
+        player.setCurrentItemOrArmor(0, null);
+        manager.setGameType(GameType.CREATIVE);
+        require(manager.tryHarvestBlock(x, y, z), "Creative mode must retain instant removal");
+        place(world, x, y, z, Blocks.stone);
+    }
+
+    private static void place(WorldServer world, int x, int y, int z, Block block) {
         world.setBlock(x, y, z, block, 0, 3);
         require(
             world.getBlock(x, y, z) == block && world.getBlockMetadata(x, y, z) == 0,

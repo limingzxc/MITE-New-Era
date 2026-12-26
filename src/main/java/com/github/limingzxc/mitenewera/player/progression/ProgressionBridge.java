@@ -7,7 +7,7 @@ import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 
-/** Opt-in B01 host experiment. The extended property owns XP; vanilla fields are projections. */
+/** The extended property owns XP; vanilla fields are projections. */
 public final class ProgressionBridge {
 
     public static final String ENABLE_PROPERTY = "mitenewera.enableProgressionBridge";
@@ -15,12 +15,12 @@ public final class ProgressionBridge {
     private ProgressionBridge() {}
 
     public static boolean isEnabled() {
-        return Boolean.getBoolean(ENABLE_PROPERTY);
+        return Boolean.parseBoolean(System.getProperty(ENABLE_PROPERTY, "true"));
     }
 
     /** Called only from the server's game-thread experience entry point. */
     public static void changeExperience(EntityPlayer player, int delta) {
-        if (!isEnabled()) throw new IllegalStateException("The experimental progression bridge is disabled");
+        if (!isEnabled()) throw new IllegalStateException("The progression bridge is disabled");
         if (player.worldObj == null || player.worldObj.isRemote) {
             throw new IllegalArgumentException("Only a server player can change authoritative experience");
         }
@@ -38,14 +38,10 @@ public final class ProgressionBridge {
     /** No healing or food refill occurs while rebuilding the compatibility projection. */
     public static void projectVanillaFields(EntityPlayer player, PlayerState state) {
         int rawXp = state.getRawXp();
-        int level = ProgressionRules.levelForRawXp(rawXp, player.capabilities.isCreativeMode);
+        boolean creative = player.capabilities.isCreativeMode;
         player.experienceTotal = rawXp;
-        player.experienceLevel = level;
-        // The negative-XP HUD remains a later task. This placeholder is explicit
-        // and does not invent a legacy negative-level bar interpolation.
-        player.experience = rawXp < 0 ? 0.0f
-            : (float) (rawXp - ProgressionRules.xpRequiredForLevel(level))
-                / (float) (ProgressionRules.xpRequiredForLevel(level + 1) - ProgressionRules.xpRequiredForLevel(level));
+        player.experienceLevel = ProgressionRules.levelForRawXp(rawXp, creative);
+        player.experience = ProgressionRules.experienceProgress(rawXp, creative);
     }
 
     public static int capacity(EntityPlayer player) {

@@ -5,12 +5,15 @@ import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 
+import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.network.PlayerStateSyncMessage;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
@@ -35,6 +38,9 @@ public final class PlayerStateHostCheck implements HostRuleCheck {
         PlayerState attached = PlayerStateModule.get(original);
         require(attached != null && attached.getOwner() == original, "EntityConstructing must attach and bind state");
         require(PlayerStateModule.getOrCreate(original) == attached, "Repeated attachment must keep one owner");
+        require(!PlayerStateNetwork.sendTo(original, attached), "Missing connection must reject a snapshot");
+        new NetHandlerPlayServer(MinecraftServer.getServer(), new NetworkManager(false), original);
+        require(!PlayerStateNetwork.sendTo(original, attached), "Handler with no channel must reject a snapshot");
         attached.setFoodState(4, 2, 3.9f, 1.25f, .8f, .3f);
         attached.setLongTermNutrition(0, 1234, 96000);
         attached.setInsulinResistance(95999, 2);

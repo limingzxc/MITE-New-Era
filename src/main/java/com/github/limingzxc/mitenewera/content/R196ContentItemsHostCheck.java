@@ -38,15 +38,16 @@ public final class R196ContentItemsHostCheck implements HostRuleCheck {
         require(nugget == R196ContentItems.copperNugget(), "Repeated registration replaced copper nugget");
         require(GameRegistry.findItem(MiteNewEra.MODID, "red_apple") == null, "Unresolved apple item was registered");
         require(GameRegistry.findItem(MiteNewEra.MODID, "bread") == null, "Unresolved bread item was registered");
-        require(
-            GameRegistry.findItem(MiteNewEra.MODID, "copper_pickaxe") == null,
-            "Tool registered outside this slice");
     }
 
-    private static void verifyMaterial(String name, Item item, int limit) throws Exception {
-        require(GameRegistry.findItem(MiteNewEra.MODID, name) == item, "Wrong FML registration: " + name);
+    static void verifyMaterial(String name, Item item, int limit) throws Exception {
+        verifyMaterial(MiteNewEra.MODID, name, item, limit);
+    }
+
+    static void verifyMaterial(String domain, String name, Item item, int limit) throws Exception {
+        require(GameRegistry.findItem(domain, name) == item, "Wrong FML registration: " + name);
         require(
-            (MiteNewEra.MODID + ":" + name).equals(Item.itemRegistry.getNameForObject(item)),
+            (domain + ":" + name).equals(Item.itemRegistry.getNameForObject(item)),
             "Wrong persisted registry name: " + name);
         require(item.getItemStackLimit() == limit, "Wrong independent stack limit: " + name);
         require(!item.isDamageable() && !(item instanceof ItemFood), "Material became a tool or food: " + name);

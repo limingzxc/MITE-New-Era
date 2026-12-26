@@ -24,17 +24,34 @@ MODES = {
     "unit": (["test", "build"], "build/test-results/test", None),
     "server-dev": (["-PhostTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
     "server-obf": (["-PhostTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
+    "generation-dev": (["-PhostTests", "-PgenerationTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
+    "generation-obf": (["-PhostTests", "-PgenerationTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
     "client-dev": (["-PclientSmoke", "runClient"], "build/test-results/client", "TEST-runClient.xml"),
     "client-obf": (["-PclientSmoke", "runObfClient"], "build/test-results/client", "TEST-runObfClient.xml"),
+    "camp-obf": (["-PcopperCamp", "-PcampSmoke", "runObfClient"], "build/test-results/camp", "TEST-runObfClient.xml"),
     "mixin-failure": (["-PhostTests", "-PhostTestsFailure", "runServer"],
                       "build/test-results/host", "TEST-runServer.xml"),
 }
-HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
+GENERATION_IDS = {"G04-01-overworld-veins", "G04-02-tunnels", "G04-03-cavern"}
+HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host", "G04-generator-isolation",
             "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "C01-03-copper-material-items", "F01-world-clock-host",
-            "A03-02-real-player-clone", "B03-02-nutrition-persistence",
-            "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
-            "A03-03-corrupt-player-state-load", "C02-01-furnace-output-pickup", "C01-04-gravel-material-items",
-            "C01-05-gravel-item-metadata"}
+            "F04-02-sleep-metabolism", "F04-03-sleep-path", "F05-04-delayed-blocks", "F05-07-farm-replay",
+            "A03-02-real-player-clone", "B03-02-nutrition-persistence", "B03-03-nutrition-effects", "B05-02-player-effect-ticks", "B05-04-absorption",
+            "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter", "C03-03-mining-costs",
+            "A03-03-corrupt-player-state-load", "F08-02-biome-climate", "F03-04-spawn-sampling", "G03-01-ghoul-combat", "F02-08-farm-update", "F02-09-bucket-watering",
+            "C02-01-furnace-output-pickup", "C01-04-gravel-material-items",
+            "C01-05-gravel-item-metadata", "C04-02-gravel-drops", "C04-03-tall-grass-seeds", "C07-02-copper-wear", "C03-07-copper-instant-mining",
+            "C03-08-ore-hardness", "C03-09-layered-hardness", "C07-03-ore-wear",
+            "G01-01-materials", "G01-02-material-crafting", "G01-02-gravel-ingot", "D05-05-metal-bypass",
+            "B06-02-movement-costs", "B06-03-server-jump-costs", "B06-05-placement-costs",
+            "B06-07-rowing-costs",
+            "B06-09-movement-energy",
+            "B04-02-representative-food", "B04-03-cooked-beef", "B04-05-wheat-seeds", "B04-07-mushroom-stew",
+            "C05-01-copper-ore", "C05-01-piston-origin", "C05-02-copper-ore-explosion",
+            "D03-01-copper-kiln", "D03-02-batch-kiln", "D04-01-kiln-extraction", "D05-01-copper-bypass", "D05-02-wood-bypass", "D05-03-stick-bypass", "D06-01-trial-crafting", "D06-02-timed-planks", "D06-03-timed-sticks",
+            "E02-01-isolated-combat", "E02-02-combat-costs", "E03-03-death-experience", "E04-03-trial-repair",
+            "E04-04-copper-repair-adapter",
+            "E04-07-copper-repair-claim", "E04-08-anvil-nbt"}
 
 
 def sha256(path: Path) -> str:
@@ -45,7 +62,7 @@ def source_version(root: Path) -> dict:
     """Include new source/tests/tooling while excluding generated output and review prose."""
     selected = [root / name for name in (
         "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "dependencies.gradle", "repositories.gradle",
-        "gradlew", "gradlew.bat",
+        "gradlew", "gradlew.bat", "启动铜矿营地.cmd",
     )]
     for folder in ("src", "scripts", "gradle", ".github/workflows"):
         selected.extend(path for path in (root / folder).rglob("*")
@@ -134,8 +151,8 @@ def run(root: Path, mode: str, timeout: int) -> dict:
               "behavior_sha256": before["sha256"], "passed": False, "human_review": "not_reviewed"}
     log_file = evidence_dir / "run.log"
     try:
-        if mode.startswith("server-") or mode == "mixin-failure":
-            task = "runObfServer" if mode == "server-obf" else "runServer"
+        if mode.startswith(("server-", "generation-")) or mode == "mixin-failure":
+            task = "runObfServer" if mode.endswith("-obf") else "runServer"
             eula = root / f"run/host-tests-{task}/eula.txt"
             if not eula.is_file() or "eula=true" not in eula.read_text(encoding="utf-8").splitlines():
                 raise ValueError(f"Minecraft EULA acceptance is absent: {eula}")
@@ -157,6 +174,10 @@ def run(root: Path, mode: str, timeout: int) -> dict:
             if result["exit_code"] != 0:
                 raise ValueError(f"Gradle failed with exit {result['exit_code']}; see {log_file}")
             required = HOST_IDS if mode.startswith("server-") else {"A01-client-startup"} if mode.startswith("client-") else None
+            if mode == "camp-obf":
+                required = {"C06-01-camp-roundtrip", "C06-02-camp-sticks"}
+            if mode.startswith("generation-"):
+                required = GENERATION_IDS
             result["tests"] = inspect_reports(reports, required)
         result["passed"] = True
     except (OSError, ValueError, ElementTree.ParseError) as error:

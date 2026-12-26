@@ -44,6 +44,17 @@ public final class ProgressionRules {
         return low;
     }
 
+    /** SURV-002. For debt we provisionally use the lower edge of each 20 XP band as its threshold. */
+    public static float experienceProgress(int rawXp, boolean creative) {
+        int level = levelForRawXp(rawXp, creative);
+        if (rawXp < 0) {
+            if (creative) return 0.0f;
+            return (Math.max(rawXp, MIN_RAW_XP) - 20 * level) / 20.0f;
+        }
+        int start = xpRequiredForLevel(level);
+        return (float) (rawXp - start) / (xpRequiredForLevel(level + 1) - start);
+    }
+
     /** Shared health, satiation and nutrition limit; Java integer division truncates toward zero. */
     public static int capacityForLevel(int level) {
         long capacity = 6L + (level / 5) * 2L;

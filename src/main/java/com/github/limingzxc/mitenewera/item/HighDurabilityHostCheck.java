@@ -1,6 +1,10 @@
 package com.github.limingzxc.mitenewera.item;
 
+import java.util.UUID;
+
+import net.minecraft.command.CommandException;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.Blocks;
 import net.minecraft.inventory.ContainerChest;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.item.Item;
@@ -8,9 +12,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.util.IChatComponent;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayer;
 
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
+import com.mojang.authlib.GameProfile;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -62,6 +70,66 @@ public final class HighDurabilityHostCheck implements HostRuleCheck {
         EntityItem loadedDrop = new EntityItem(context.getWorld());
         loadedDrop.readFromNBT(entityData);
         requireSameValue(original, loadedDrop.getEntityItem(), "dropped EntityItem NBT");
+        if (Boolean.getBoolean("mitenewera.runHostTests")) {
+            verifyCommand((WorldServer) context.getWorld(), false);
+            verifyCommand((WorldServer) context.getWorld(), true);
+        }
+    }
+
+    private static void verifyCommand(WorldServer world, boolean creative) {
+        Recipient player = new Recipient(world);
+        player.capabilities.isCreativeMode = creative;
+        ItemStack[] slots = player.inventory.mainInventory;
+        require(slots.length == 36, "Expected a standard inventory");
+        for (int i = 0; i < slots.length; i++) slots[i] = new ItemStack(Blocks.stone, 64);
+        HighDurabilitySampleCommand command = new HighDurabilitySampleCommand();
+        String[] args = { "268800", "7" };
+        try {
+            command.processCommand(player, args);
+            throw new AssertionError("Full inventory reported a successful diagnostic grant");
+        } catch (CommandException full) {
+            require(
+                full.getMessage()
+                    .contains("Inventory full"),
+                "Unexpected command rejection");
+        }
+        require(player.messages == 0, "Reported success on full inventory");
+        for (ItemStack slot : slots) requireStone(slot);
+        slots[35] = null;
+        command.processCommand(player, args);
+        require(player.messages == 1, "Expected one diagnostic grant message");
+        ItemStack expected = HighDurabilityTestItems.sample()
+            .createStack(1, 7);
+        expected.setItemDamage(268800);
+        requireSameValue(expected, slots[35], "Single available slot");
+        for (int i = 0; i < 35; i++) requireStone(slots[i]);
+    }
+
+    private static void requireStone(ItemStack stack) {
+        require(
+            stack != null && stack.getItem() == Item.getItemFromBlock(Blocks.stone)
+                && stack.stackSize == 64
+                && stack.getItemDamage() == 0
+                && !stack.hasTagCompound(),
+            "Filler changed");
+    }
+
+    private static final class Recipient extends FakePlayer {
+
+        private int messages;
+
+        Recipient(WorldServer world) {
+            super(world, new GameProfile(UUID.randomUUID(), "MNERecipient"));
+        }
+
+        @Override
+        public void addChatMessage(IChatComponent message) {
+            require(
+                message.getUnformattedText()
+                    .contains("damage=268800, aux=7"),
+                "Wrong success message");
+            messages++;
+        }
     }
 
     private static ItemStack sample(HighDurabilityItem item, int damage) {

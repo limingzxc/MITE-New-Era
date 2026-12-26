@@ -30,7 +30,7 @@ public final class ProgressionHostCheck implements HostRuleCheck {
 
     @Override
     public void verify(HostTestContext context) {
-        require(ProgressionBridge.isEnabled(), "The progression fixture requires the explicit opt-in property");
+        require(ProgressionBridge.isEnabled(), "The progression fixture requires the bridge to be enabled");
         require(context.getWorld() instanceof WorldServer, "A real server world is required");
         WorldServer world = (WorldServer) context.getWorld();
         EntityPlayerMP player = createPlayer(world);

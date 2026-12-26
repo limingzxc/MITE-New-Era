@@ -1,6 +1,7 @@
 package com.github.limingzxc.mitenewera.player;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -16,6 +17,26 @@ import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 import org.junit.Test;
 
 public class PlayerStateTest {
+
+    @Test
+    public void onlyAnAppliedSnapshotMakesTheLocalFoodReadingReady() {
+        PlayerState local = PlayerState.createNewPlayer();
+        PlayerState server = stateWithProgress();
+        local.readFromNBT(server.toNBT());
+        assertFalse(local.hasClientSnapshot());
+        try {
+            local.applyClientSnapshot(new NBTTagCompound());
+            fail("Malformed snapshot accepted");
+        } catch (IllegalArgumentException expected) {
+            assertFalse(local.hasClientSnapshot());
+        }
+        local.applyClientSnapshot(server.toNBT());
+        assertTrue(local.hasClientSnapshot());
+        assertEquals(server.toNBT(), local.toNBT());
+        PlayerState replacement = PlayerState.createNewPlayer();
+        replacement.copyForClone(local, PlayerState.CloneKind.DIMENSION_CHANGE);
+        assertFalse(replacement.hasClientSnapshot());
+    }
 
     @Test
     public void newLevelZeroPlayerHasDocumentedInitialState() {
@@ -319,7 +340,7 @@ public class PlayerStateTest {
     }
 
     @Test
-    public void signedExperienceSurvivesNbtAndDimensionCloneButDeathResetDoesNotGuessRespawnDebt() {
+    public void onlyDeathChangesSignedExperienceAfterNbtAndDimensionClone() {
         PlayerState state = PlayerState.createNewPlayer();
         state.changeExperience(-21, false, 6);
         PlayerState restored = PlayerState.createNewPlayer();
@@ -329,7 +350,33 @@ public class PlayerStateTest {
         clone.copyForClone(restored, PlayerState.CloneKind.DIMENSION_CHANGE);
         assertEquals(-21, clone.getRawXp());
         clone.copyForClone(restored, PlayerState.CloneKind.DEATH);
-        assertEquals(0, clone.getRawXp());
+        assertEquals(-41, clone.getRawXp());
+    }
+
+    @Test
+    public void ordinaryDeathUsesSourceXpOnceAndKeepsTheDebtFloor() {
+        int[][] cases = { { 0, -20 }, { 19, -1 }, { 20, 0 }, { 650, 0 }, { -790, -800 }, { -800, -800 } };
+        for (int[] sample : cases) {
+            PlayerState original = stateWithProgress();
+            original.changeExperience(sample[0] - original.getRawXp(), false, 6);
+            NBTTagCompound before = original.toNBT();
+            PlayerState clone = stateWithProgress();
+            clone.copyForClone(original, PlayerState.CloneKind.DEATH);
+            assertEquals(sample[1], clone.getRawXp());
+            assertEquals(0, clone.getProtein());
+            assertTrue(
+                clone.getSkillIds()
+                    .contains("mining"));
+            assertEquals(6, clone.getSatiation());
+            assertEquals(6, clone.getNutrition());
+            assertEquals(0f, clone.getHunger(), 0f);
+            PlayerState reloaded = PlayerState.createNewPlayer();
+            reloaded.readFromNBT(clone.toNBT());
+            assertEquals(sample[1], reloaded.getRawXp());
+            clone.copyForClone(original, PlayerState.CloneKind.DEATH);
+            assertEquals(reloaded.toNBT(), clone.toNBT());
+            assertEquals(before, original.toNBT());
+        }
     }
 
     private static PlayerState stateWithProgress() {

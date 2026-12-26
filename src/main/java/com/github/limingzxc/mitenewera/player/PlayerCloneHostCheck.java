@@ -109,6 +109,7 @@ public final class PlayerCloneHostCheck implements HostRuleCheck {
         world.getGameRules()
             .setOrCreateGameRule("keepInventory", Boolean.toString(keepInventory));
         try {
+            if (bridge && !keepInventory) verifyRespawnExperience(world);
             EntityPlayerMP original = preparedPlayer(world, bridge);
             PlayerState source = PlayerStateModule.get(original);
             NBTTagCompound sourceBefore = source.toNBT();
@@ -146,6 +147,46 @@ public final class PlayerCloneHostCheck implements HostRuleCheck {
         } finally {
             world.getGameRules()
                 .setOrCreateGameRule("keepInventory", oldRule);
+        }
+    }
+
+    private static void verifyRespawnExperience(WorldServer world) {
+        // PC-020: input XP, expected XP and level. Exercise the Forge Clone event and both projections.
+        int[][] cases = { { 0, -20, -1 }, { 19, -1, -1 }, { 20, 0, 0 }, { 650, 0, 0 }, { -790, -800, -40 } };
+        for (int[] sample : cases) {
+            EntityPlayerMP original = preparedPlayer(world, true);
+            PlayerState source = PlayerStateModule.get(original);
+            original.addExperience(sample[0] - source.getRawXp());
+            require(source.getRawXp() == sample[0], "Invalid PC-020 source XP");
+            EntityPlayerMP clone = createPlayer(world);
+            clone.clonePlayer(original, false);
+            PlayerState target = PlayerStateModule.get(clone);
+            require(
+                target.getRawXp() == sample[1] && clone.experienceTotal == sample[1]
+                    && clone.experienceLevel == sample[2]
+                    && clone.experience == (sample[1] == -1 ? 0.95f : 0f)
+                    && clone.getMaxHealth() == 6,
+                "Incorrect PC-020 death projection for XP " + sample[0]);
+            require(
+                target.getSatiation() == 6 && target.getNutrition() == 6
+                    && target.getHunger() == 0f
+                    && target.getProtein() == 0
+                    && target.getSkillIds()
+                        .contains("mining")
+                    && source.getRawXp() == sample[0],
+                "PC-020 must reset food, preserve long-term fields and leave the source XP intact");
+            NBTTagCompound saved = new NBTTagCompound();
+            clone.writeToNBT(saved);
+            EntityPlayerMP reloaded = createPlayer(world);
+            reloaded.readFromNBT(saved);
+            require(
+                target.toNBT()
+                    .equals(
+                        PlayerStateModule.get(reloaded)
+                            .toNBT())
+                    && reloaded.experienceTotal == sample[1]
+                    && reloaded.experienceLevel == sample[2],
+                "Reloading must preserve the settled PC-020 state without charging again");
         }
     }
 

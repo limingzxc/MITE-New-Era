@@ -45,6 +45,30 @@ public class ProgressionRulesTest {
     }
 
     @Test
+    public void debtBarRestartsAtEachNegativeThresholdAndStaysEmptyForCreativePlayers() {
+        for (int threshold = -800; threshold < 0; threshold += 20) {
+            for (int step = 0; step < 20; step++) {
+                int rawXp = threshold + step;
+                assertEquals(step / 20.0f, ProgressionRules.experienceProgress(rawXp, false), 0.0f);
+                assertEquals(0.0f, ProgressionRules.experienceProgress(rawXp, true), 0.0f);
+            }
+        }
+        assertEquals(0.0f, ProgressionRules.experienceProgress(Integer.MIN_VALUE, false), 0.0f);
+    }
+
+    @Test
+    public void repaidDebtUsesTheNonnegativeProgressionTable() {
+        for (boolean creative : new boolean[] { false, true }) {
+            assertEquals(0.0f, ProgressionRules.experienceProgress(0, creative), 0.0f);
+            assertEquals(0.25f, ProgressionRules.experienceProgress(5, creative), 0.0f);
+            assertEquals(0.0f, ProgressionRules.experienceProgress(20, creative), 0.0f);
+            assertEquals(29 / 30.0f, ProgressionRules.experienceProgress(49, creative), 0.0f);
+            assertEquals(0.0f, ProgressionRules.experienceProgress(203000, creative), 0.0f);
+            assertEquals(1.0f, ProgressionRules.experienceProgress(Integer.MAX_VALUE, creative), 0.0f);
+        }
+    }
+
+    @Test
     public void highestDocumentedLevelIs200AndFurtherThresholdsUseSentinel() {
         assertEquals(203000, ProgressionRules.xpRequiredForLevel(200));
         assertEquals(200, ProgressionRules.levelForRawXp(203001, false));

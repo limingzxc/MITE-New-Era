@@ -10,12 +10,13 @@ import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules.HungerStep;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodRecoveryRules.RecoveryStep;
 import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules.Update;
+import com.github.limingzxc.mitenewera.world.weather.BiomeClimate;
+import com.github.limingzxc.mitenewera.world.weather.WorldClimate;
 
 /**
  * Server-side adapter for the custom food stores. The mixin owns the vanilla
  * private fields and delegates one complete update here; this class owns no
- * second copy of food state. The bridge is opt-in until the game-side review
- * confirms the HUD and save compatibility mapping.
+ * second copy of food state. Explicit false selects the vanilla control path.
  */
 public final class FoodStatsBridge {
 
@@ -24,7 +25,7 @@ public final class FoodStatsBridge {
     private FoodStatsBridge() {}
 
     public static boolean isEnabled() {
-        return Boolean.getBoolean(ENABLE_PROPERTY);
+        return Boolean.parseBoolean(System.getProperty(ENABLE_PROPERTY, "true"));
     }
 
     /** Narrow field adapter implemented by the FoodStats mixin. */
@@ -39,6 +40,13 @@ public final class FoodStatsBridge {
         void mitenewera$setSaturationLevel(float value);
 
         void mitenewera$setFoodTimer(int value);
+    }
+
+    /** Login and snapshot application must not advance metabolism or wait for another host food packet. */
+    public static void projectVanillaFields(PlayerState state, Access fields) {
+        fields.mitenewera$setFoodLevel(Math.max(0, state.getSatiation()));
+        fields.mitenewera$setSaturationLevel(Math.max(0.0f, state.getNutrition()));
+        fields.mitenewera$setFoodTimer(0);
     }
 
     /**
@@ -71,8 +79,14 @@ public final class FoodStatsBridge {
 
         Update nutrition = state.advanceNutritionUpdate(creative);
         FoodMetabolismRules.Water water = readWaterLevel(player);
+        FoodMetabolismRules.Rain rain = readRainExposure(player);
+        boolean wet = rain != FoodMetabolismRules.Rain.NONE || water != FoodMetabolismRules.Water.NONE;
+        boolean freezing = wet && WorldClimate.findLoaded(player.worldObj, floor(player.posX), floor(player.posZ))
+            .filter(BiomeClimate::isFreezing)
+            .isPresent();
+        // SURV-014: keep heat suppression disabled until the desert river threshold is specified.
         float multiplier = FoodMetabolismRules
-            .hungerMultiplier(readRainExposure(player), water, false, false, nutrition.isMalnourished());
+            .hungerMultiplier(rain, water, freezing, false, nutrition.isMalnourished());
         HungerStep hunger = FoodMetabolismRules.stepHunger(
             state.getSatiation(),
             state.getNutrition(),
@@ -119,11 +133,7 @@ public final class FoodStatsBridge {
             recovery.getNutritionOnlyHunger(),
             recovery.getHealProgress(),
             recovery.getStarveProgress());
-        // The compatibility projection explicitly applies a nonnegative lower bound;
-        // no vanilla FoodStats update runs after this injection.
-        fields.mitenewera$setFoodLevel(Math.max(0, hunger.getSatiation()));
-        fields.mitenewera$setSaturationLevel(Math.max(0.0f, hunger.getNutrition()));
-        fields.mitenewera$setFoodTimer(0);
+        projectVanillaFields(state, fields);
 
         if (recovery.getHealingRequest() > 0) {
             player.heal((float) recovery.getHealingRequest());

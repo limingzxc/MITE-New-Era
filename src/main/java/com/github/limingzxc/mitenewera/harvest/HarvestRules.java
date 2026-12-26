@@ -14,7 +14,7 @@ import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
  */
 public final class HarvestRules {
 
-    private static final float INSTANT_RELATIVE_HARDNESS = 0.0029296875f;
+    static final float INSTANT_RELATIVE_HARDNESS = 0.0029296875f;
 
     private HarvestRules() {}
 
@@ -250,10 +250,14 @@ public final class HarvestRules {
         if (target == null || !Float.isFinite(strength)) {
             throw new IllegalArgumentException("A target and finite strength are required");
         }
-        if (target.air || target.hardness < 0.0f) return 0.0f;
-        if (target.hardness == 0.0f) return 1.0f;
+        return target.air ? 0f : calculateProgress(target.hardness, strength);
+    }
+
+    static float calculateProgress(float hardness, float strength) {
+        if (hardness < 0.0f) return 0.0f;
+        if (hardness == 0.0f) return 1.0f;
         if (strength <= 0.0f) return 0.0f;
-        float relativeHardness = target.hardness / strength;
+        float relativeHardness = hardness / strength;
         return relativeHardness < INSTANT_RELATIVE_HARDNESS ? 1.0f : 1.0f / relativeHardness / 512.0f;
     }
 

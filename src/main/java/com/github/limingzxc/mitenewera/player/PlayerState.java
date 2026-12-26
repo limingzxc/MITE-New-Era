@@ -11,6 +11,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
 import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules;
+import com.github.limingzxc.mitenewera.player.progression.DeathExperience;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 
 /** One attached owner for player state introduced by the lifecycle foundation. */
@@ -22,7 +23,12 @@ public final class PlayerState implements IExtendedEntityProperties {
     public static final int INITIAL_CAPACITY = 6;
     public static final int NUTRIENT_CAPACITY = LongTermNutritionRules.NUTRIENT_CAPACITY;
 
+    private static final String DEATH_KEY = "mitenewera.death_experience";
+
     private Entity owner;
+    // Local entity lifetime only. A save, clone or provisional sprint gate cannot confirm a network snapshot.
+    private boolean clientSnapshotReceived;
+    private DeathExperience death;
     private int rawXp;
     private int satiation = INITIAL_CAPACITY;
     private int nutrition = INITIAL_CAPACITY;
@@ -52,15 +58,40 @@ public final class PlayerState implements IExtendedEntityProperties {
     @Override
     public void saveNBTData(NBTTagCompound compound) {
         compound.setTag(NBT_KEY, toNBT());
+        // This old-entity record never belongs in a live client snapshot or a new clone.
+        if (death == null) {
+            compound.removeTag(DEATH_KEY);
+        } else {
+            NBTTagCompound record = new NBTTagCompound();
+            record.setString("owner", death.owner());
+            record.setInteger("xp", death.deathXp());
+            record.setBoolean("settled", death.settled());
+            compound.setTag(DEATH_KEY, record);
+        }
     }
 
     @Override
     public void loadNBTData(NBTTagCompound compound) {
         requirePersistenceSafe();
         try {
-            if (!compound.hasKey(NBT_KEY)) return;
+            DeathExperience loadedDeath = null;
+            if (compound.hasKey(DEATH_KEY)) {
+                requireTag(compound, DEATH_KEY, 10);
+                NBTTagCompound record = compound.getCompoundTag(DEATH_KEY);
+                requireTag(record, "owner", 8);
+                requireTag(record, "xp", 3);
+                requireTag(record, "settled", 1);
+                if (record.getInteger("xp") < ProgressionRules.MIN_RAW_XP || (record.getByte("settled") & ~1) != 0) {
+                    throw new IllegalArgumentException("Invalid player death experience");
+                }
+                loadedDeath = new DeathExperience(
+                    record.getString("owner"),
+                    record.getInteger("xp"),
+                    record.getBoolean("settled"));
+            } else if (!compound.hasKey(NBT_KEY)) return;
             requireTag(compound, NBT_KEY, 10);
             readFromNBT(compound.getCompoundTag(NBT_KEY));
+            death = loadedDeath;
         } catch (RuntimeException failure) {
             rejectedPersistentLoad = failure;
             throw failure;
@@ -106,6 +137,16 @@ public final class PlayerState implements IExtendedEntityProperties {
     public int getRawXp() {
         requirePersistenceSafe();
         return rawXp;
+    }
+
+    public void recordDeath(String username) {
+        requirePersistenceSafe();
+        if (death == null) death = new DeathExperience(username, rawXp);
+    }
+
+    public DeathExperience getDeath() {
+        requirePersistenceSafe();
+        return death;
     }
 
     /** Computes before committing; rejected XP changes cannot partly alter food or experience. */
@@ -225,6 +266,15 @@ public final class PlayerState implements IExtendedEntityProperties {
         return tag;
     }
 
+    public boolean hasClientSnapshot() {
+        return clientSnapshotReceived;
+    }
+
+    public void applyClientSnapshot(NBTTagCompound tag) {
+        readFromNBT(tag);
+        clientSnapshotReceived = true;
+    }
+
     public void readFromNBT(NBTTagCompound tag) {
         requirePersistenceSafe();
         if (tag == null) throw new IllegalArgumentException("Player state is missing");
@@ -297,14 +347,13 @@ public final class PlayerState implements IExtendedEntityProperties {
     public void copyForClone(PlayerState source, CloneKind kind) {
         if (source == null || kind == null) throw new IllegalArgumentException("Clone source and kind are required");
         preflightCloneSource(source);
+        death = null;
         if (kind == CloneKind.DIMENSION_CHANGE) {
             readFromNBT(source.toNBT());
             return;
         }
-        // Be explicit even if another mod already touched the destination state.
-        // Full R196 death/respawn XP settlement belongs to E03; the opt-in
-        // progression bridge currently starts the respawn owner at zero.
-        rawXp = 0;
+        // A direct Forge clone or an older save may have no committed death record.
+        rawXp = DeathExperience.respawnXp(source.death == null ? source.rawXp : source.death.deathXp());
         satiation = INITIAL_CAPACITY;
         nutrition = INITIAL_CAPACITY;
         hunger = 0;

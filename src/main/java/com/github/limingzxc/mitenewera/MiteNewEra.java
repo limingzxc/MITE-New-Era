@@ -19,6 +19,9 @@ public class MiteNewEra {
     public static final String NAME = "MITE New Era";
     public static final Logger LOG = LogManager.getLogger(MODID);
 
+    @Mod.Instance(MODID)
+    public static MiteNewEra INSTANCE;
+
     @SidedProxy(
         clientSide = "com.github.limingzxc.mitenewera.ClientProxy",
         serverSide = "com.github.limingzxc.mitenewera.CommonProxy")
@@ -26,6 +29,7 @@ public class MiteNewEra {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        com.github.limingzxc.mitenewera.entity.Ghoul.register();
         proxy.preInit(event);
     }
 

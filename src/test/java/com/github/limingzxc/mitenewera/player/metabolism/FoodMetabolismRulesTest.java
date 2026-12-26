@@ -146,6 +146,18 @@ public class FoodMetabolismRulesTest {
     }
 
     @Test
+    public void coldWaterChangesExchangeTickWithoutAcceleratingNutritionOnlyHunger() {
+        for (boolean freezing : new boolean[] { false, true }) {
+            float rate = multiplier(Rain.NONE, Water.FEET, freezing, false, false);
+            HungerStep step = FoodMetabolismRules.stepHunger(6, 6, 3.99725f, 0, rate, 1, false, false, false);
+            assertEquals(freezing ? 5 : 6, step.getSatiation());
+            assertEquals(6, step.getNutrition());
+            assertEquals(freezing ? .00025f : 3.99975f, step.getHunger(), .000001f);
+            assertEquals(.0005f, step.getNutritionOnlyHunger(), 0);
+        }
+    }
+
+    @Test
     public void nonFiniteInputsAreRejected() {
         for (float invalid : new float[] { Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY }) {
             for (int field = 0; field < 4; field++) {

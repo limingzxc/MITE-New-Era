@@ -1,0 +1,29 @@
+// Resolve the same Java launcher and obfuscated classpaths used by the Forge smoke runs.
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    root.tasks.register("pairRuntime") {
+        doLast {
+            def jar = root.tasks.getByName("jar")
+            def config = [
+                jar: "${jar.archiveBaseName.get()}-${jar.archiveVersion.get()}.jar",
+                assets: new File(gradle.gradleUserHomeDir, "caches/retro_futura_gradle/assets").absolutePath,
+                natives: new File(gradle.gradleUserHomeDir, "caches/mitenewera/lwjgl2").absolutePath
+            ]
+            ["runObfServer", "runObfClient"].each { name ->
+                def task = root.tasks.getByName(name)
+                config[name] = [
+                    java: task.javaLauncher.get().executablePath.asFile.absolutePath,
+                    main: task.mainClass.get(),
+                    classpath: task.classpath.files.collect { it.absolutePath },
+                    properties: task.systemProperties.findAll { key, value ->
+                        key in ["fml.ignoreInvalidMinecraftCertificates", "retrofuturagradle.reobfDev"]
+                    }.collectEntries { key, value -> [(key): value.toString()] }
+                ]
+            }
+            def output = root.layout.buildDirectory.file("pair/runtime.json").get().asFile
+            output.parentFile.mkdirs()
+            output.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)), "UTF-8")
+            println("Exported Forge launch settings to ${output}")
+        }
+    }
+}

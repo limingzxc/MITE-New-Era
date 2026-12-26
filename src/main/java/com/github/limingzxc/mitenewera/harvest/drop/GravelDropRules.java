@@ -1,7 +1,7 @@
 package com.github.limingzxc.mitenewera.harvest.drop;
 
 /**
- * GATHER-001/DIFF-P-031 selection only. Ordinary results delegate to a future ordinary-drop adapter;
+ * GATHER-001/DIFF-P-031 selection only. Ordinary results delegate to the host's ordinary-drop adapter;
  * special results name an abstract candidate, never a spawned item or an inventory transaction.
  */
 public final class GravelDropRules {

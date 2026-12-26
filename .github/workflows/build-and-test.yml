@@ -57,6 +57,7 @@ jobs:
         run: |
           python3 scripts/test_review_tools.py -v
           python3 scripts/test_verify_delivery.py -v
+          python3 scripts/test_run_pair.py -v
           python3 scripts/check_docs.py --check-anchors --report build/reports/docs/links.json
 
       - name: Check runtime-test prerequisites
@@ -75,6 +76,8 @@ jobs:
         run: |
           python3 scripts/verify_delivery.py server-dev --timeout 300
           python3 scripts/verify_delivery.py server-obf --timeout 600
+          python3 scripts/verify_delivery.py generation-dev --timeout 600
+          python3 scripts/verify_delivery.py generation-obf --timeout 600
           python3 scripts/verify_delivery.py mixin-failure --timeout 300
 
       - name: Verify client startup with a virtual display
@@ -82,6 +85,21 @@ jobs:
         run: |
           xvfb-run -a python3 scripts/verify_delivery.py client-dev --timeout 600
           xvfb-run -a python3 scripts/verify_delivery.py client-obf --timeout 600
+          xvfb-run -a python3 scripts/verify_delivery.py camp-obf --timeout 600
+          ./gradlew --offline --no-configuration-cache -I scripts/pair_runtime.gradle pairRuntime
+          xvfb-run -a python3 scripts/run_pair.py --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario jump-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario energy-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario mining-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario copper-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario cold-water --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario poison-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario food-use --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario seed-use --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario stew-use --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario rowing-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario placement-sync --timeout 300
+          xvfb-run -a python3 scripts/run_pair.py --scenario trial-grid --timeout 300
 
       - name: Upload version-bound execution evidence
         if: always()
@@ -92,6 +110,7 @@ jobs:
             build/reports/delivery/
             build/test-results/host/
             build/test-results/client/
+            build/test-results/camp/
           retention-days: 14
           if-no-files-found: error
 

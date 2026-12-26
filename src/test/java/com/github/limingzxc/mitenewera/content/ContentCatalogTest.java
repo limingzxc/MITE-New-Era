@@ -82,7 +82,7 @@ public class ContentCatalogTest {
     }
 
     @Test
-    public void nominalAppleAndBreadValuesDoNotTurnUnknownItemFieldsIntoZeroOrDefaults() {
+    public void nominalFoodValuesDoNotTurnUnknownItemFieldsIntoZeroOrDefaults() {
         ContentCatalog catalog = R196MinimalContent.create();
         FoodDefinition apple = catalog.requireActiveFood("food:red_apple");
         assertEquals(2, apple.getNominalSatiation());
@@ -98,7 +98,28 @@ public class ContentCatalogTest {
         assertFalse(bread.hasProtein());
         assertFalse(bread.hasEssentialFat());
         assertFalse(bread.hasPhytonutrients());
-        for (String name : Arrays.asList("red_apple", "bread")) {
+        FoodDefinition beef = catalog.requireActiveFood("food:cooked_beef");
+        assertEquals(10, beef.getNominalSatiation());
+        assertEquals(10, beef.getNominalNutrition());
+        assertEquals(0, beef.getSugarContentUnits());
+        assertTrue(beef.hasProtein());
+        assertFalse(beef.hasEssentialFat());
+        assertFalse(beef.hasPhytonutrients());
+        FoodDefinition seeds = catalog.requireActiveFood("food:seeds");
+        assertEquals(1, seeds.getNominalSatiation());
+        assertEquals(0, seeds.getNominalNutrition());
+        assertEquals(0, seeds.getSugarContentUnits());
+        assertFalse(seeds.hasProtein());
+        assertTrue(seeds.hasEssentialFat());
+        assertFalse(seeds.hasPhytonutrients());
+        FoodDefinition stew = catalog.requireActiveFood("food:mushroom_stew");
+        assertEquals(2, stew.getNominalSatiation());
+        assertEquals(4, stew.getNominalNutrition());
+        assertEquals(0, stew.getSugarContentUnits());
+        assertFalse(stew.hasProtein());
+        assertFalse(stew.hasEssentialFat());
+        assertFalse(stew.hasPhytonutrients());
+        for (String name : Arrays.asList("red_apple", "bread", "cooked_beef", "seeds", "mushroom_stew")) {
             ItemDefinition candidate = catalog.getItems()
                 .get("item:" + name);
             assertEquals(
@@ -137,7 +158,7 @@ public class ContentCatalogTest {
         all.addAll(
             catalog.getItems()
                 .values());
-        assertEquals(17, all.size());
+        assertEquals(23, all.size());
         for (ContentCatalog.Definition definition : all) {
             Evidence evidence = definition.getEvidence();
             assertEquals(ContentCatalog.RULESET_SCOPE, evidence.getRulesetScope());

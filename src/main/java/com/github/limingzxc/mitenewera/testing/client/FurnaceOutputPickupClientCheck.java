@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerFurnace;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -65,6 +67,32 @@ public final class FurnaceOutputPickupClientCheck {
             verifyPickup(player, 3, 5, 1, 6, 2);
             verifyPickup(player, 7, 5, 1, 8, 4);
             verifyPickup(player, 8, 3, 0, 8, 3);
+            // The ordinary client smoke runs without the camp profile.
+            verifyNativeSmelting(new ItemStack(Blocks.sand), new ItemStack(Blocks.glass));
+            verifyNativeSmelting(new ItemStack(Blocks.sand, 1, 1), new ItemStack(Blocks.glass));
+            verifyNativeSmelting(new ItemStack(Items.clay_ball), new ItemStack(Items.brick));
+            for (int wood = 0; wood <= 5; wood++) {
+                player.inventoryContainer.getSlot(1)
+                    .putStack(new ItemStack(wood < 4 ? Blocks.log : Blocks.log2, 1, wood % 4));
+                require(
+                    ItemStack.areItemStacksEqual(
+                        player.inventoryContainer.getSlot(0)
+                            .getStack(),
+                        new ItemStack(Blocks.planks, 4, wood)),
+                    "Ordinary client lost native plank recipe " + wood);
+                player.inventoryContainer.getSlot(1)
+                    .putStack(new ItemStack(Blocks.planks, 1, wood));
+                player.inventoryContainer.getSlot(3)
+                    .putStack(new ItemStack(Blocks.planks));
+                require(
+                    ItemStack.areItemStacksEqual(
+                        player.inventoryContainer.getSlot(0)
+                            .getStack(),
+                        new ItemStack(Items.stick, 4)),
+                    "Ordinary client lost stick recipe " + wood);
+                player.inventoryContainer.getSlot(3)
+                    .putStack(null);
+            }
         } finally {
             MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(world));
             handler.cleanup();
@@ -73,6 +101,15 @@ public final class FurnaceOutputPickupClientCheck {
             minecraft.theWorld == activeWorld && minecraft.thePlayer == activePlayer,
             "Prediction fixture changed Minecraft's active world or player");
         require(!network.isChannelOpen(), "Prediction fixture unexpectedly opened a network connection");
+    }
+
+    private static void verifyNativeSmelting(ItemStack input, ItemStack output) {
+        TileEntityFurnace furnace = new TileEntityFurnace();
+        furnace.setInventorySlotContents(0, input);
+        furnace.smeltItem();
+        require(
+            furnace.getStackInSlot(0) == null && ItemStack.areItemStacksEqual(output, furnace.getStackInSlot(2)),
+            "Ordinary client lost vanilla smelting recipe for " + output);
     }
 
     private static void verifyPickup(EntityPlayer player, int cursorCount, int outputCount, int button,

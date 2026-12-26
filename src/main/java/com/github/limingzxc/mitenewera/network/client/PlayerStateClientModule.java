@@ -4,8 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
+import com.github.limingzxc.mitenewera.network.SnapshotReceiver;
 import com.github.limingzxc.mitenewera.network.SnapshotRequest;
-import com.github.limingzxc.mitenewera.network.SnapshotRetrySchedule;
+import com.github.limingzxc.mitenewera.testing.pair.PairSnapshots;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -19,9 +20,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 public final class PlayerStateClientModule {
 
     private static boolean registered;
-    private static final SnapshotRetrySchedule RETRY = new SnapshotRetrySchedule();
-    private static EntityPlayer previousPlayer;
-    private static int previousDimension;
+    static final SnapshotReceiver RECEIVER = new SnapshotReceiver();
 
     private PlayerStateClientModule() {}
 
@@ -34,29 +33,20 @@ public final class PlayerStateClientModule {
         registered = true;
     }
 
-    static void snapshotApplied() {
-        RETRY.stop();
-    }
-
     /** A login snapshot may arrive before the local entity; ask again on the game thread. */
     @SubscribeEvent
     public void onClientTick(ClientTickEvent event) {
         if (event.phase != Phase.END) return;
         Minecraft minecraft = Minecraft.getMinecraft();
         EntityPlayer player = minecraft.thePlayer;
-        if (player == null || minecraft.getNetHandler() == null) {
-            previousPlayer = null;
-            RETRY.stop();
+        if (player == null) {
+            RECEIVER.disconnect();
             return;
         }
-        if (player != previousPlayer || player.dimension != previousDimension) {
-            previousPlayer = player;
-            previousDimension = player.dimension;
-            RETRY.restart();
-        }
-        if (RETRY.shouldRequestThisTick()) {
-            PlayerStateNetwork.channel()
-                .sendToServer(new SnapshotRequest());
-        }
+        SnapshotRequest request = RECEIVER
+            .tick(minecraft.getNetHandler(), player, player.getEntityId(), player.dimension);
+        PairSnapshots.clientTick(player, request);
+        if (request != null) PlayerStateNetwork.channel()
+            .sendToServer(request);
     }
 }

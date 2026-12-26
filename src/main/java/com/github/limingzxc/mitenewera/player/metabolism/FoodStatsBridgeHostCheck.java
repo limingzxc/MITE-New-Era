@@ -8,6 +8,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ItemInWorldManager;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
@@ -29,7 +30,7 @@ public final class FoodStatsBridgeHostCheck implements HostRuleCheck {
 
     @Override
     public void verify(HostTestContext context) {
-        require(FoodStatsBridge.isEnabled(), "The FoodStats fixture requires the explicit opt-in property");
+        require(FoodStatsBridge.isEnabled(), "The FoodStats fixture requires the bridge to be enabled");
         require(context.getWorld() instanceof WorldServer, "A real server world is required");
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -178,8 +179,39 @@ public final class FoodStatsBridgeHostCheck implements HostRuleCheck {
                 state,
                 0.002f * 1.25f,
                 "Foot water must remain a separate wetness fact in clear weather");
+            int index = ((z & 15) << 4) | (x & 15);
+            chunk.getBiomeArray()[index] = (byte) BiomeGenBase.taiga.biomeID;
+            require(world.getBiomeGenForCoords(x, z) == BiomeGenBase.taiga, "Expected a taiga column");
+            assertWeatherHunger(player, state, .003f, "Taiga must double the foot-water surcharge");
+            state.setFoodState(6, 6, 3.99725f, 0, 0, 0);
+            player.getFoodStats()
+                .onUpdate(player);
+            require(
+                state.getSatiation() == 5 && state.getNutrition() == 6
+                    && Math.abs(state.getHunger() - .00025f) < .000001f
+                    && state.getNutritionOnlyHunger() == .0005f,
+                "Cold exchange must keep both remainders");
+            world.setBlock(x, footY + 1, z, Blocks.water, 0, 2);
+            assertWeatherHunger(player, state, .004f, "Deep water in taiga");
+            state.setLongTermNutrition(1, 100, 100);
+            state.setFoodState(6, 6, 0, 0, 0, 0);
+            player.getFoodStats()
+                .onUpdate(player);
+            require(
+                state.getProtein() == 0 && Math.abs(state.getHunger() - .005f) < .0000001f,
+                "Same-tick protein depletion must add a separate .5 after doubling wetness");
+            world.setBlock(x, footY + 1, z, Blocks.air, 0, 2);
+            chunk.getBiomeArray()[index] = (byte) BiomeGenBase.desertHills.biomeID;
+            assertWeatherHunger(player, state, .0025f, "Unknown variant must not retain the previous climate");
+            chunk.getBiomeArray()[index] = (byte) BiomeGenBase.plains.biomeID;
+            setFixtureWeather(world, true, false);
+            assertWeatherHunger(player, state, .00275f, "Ordinary rain plus foot water");
+            setFixtureWeather(world, true, true);
+            assertWeatherHunger(player, state, .003f, "Thunder takes precedence over foot water");
+            setFixtureWeather(world, false, false);
             world.setBlock(x, footY, z, Blocks.air, 0, 2);
             verifyExchangeAndHealing(world, player, state);
+            verifyPeacefulHealing(world, player, state);
         } finally {
             for (int i = 0; i < savedBlocks.length; i++) {
                 world.setBlock(x, footY + i, z, savedBlocks[i], savedMetadata[i], 2);
@@ -256,6 +288,77 @@ public final class FoodStatsBridgeHostCheck implements HostRuleCheck {
             world.getGameRules()
                 .setOrCreateGameRule("naturalRegeneration", Boolean.toString(savedNaturalRegeneration));
         }
+    }
+
+    /** SURV-017. Exercise the existing Forge entry separately from the FoodStats mixin. */
+    private static void verifyPeacefulHealing(WorldServer world, EntityPlayerMP player, PlayerState state) {
+        EnumDifficulty difficulty = world.difficultySetting;
+        boolean regeneration = world.getGameRules()
+            .getGameRuleBooleanValue("naturalRegeneration");
+        int time = player.ticksExisted;
+        try {
+            world.difficultySetting = EnumDifficulty.PEACEFUL;
+            world.getGameRules()
+                .setOrCreateGameRule("naturalRegeneration", "true");
+            state.setLongTermNutrition(100, 100, 100);
+            state.setFoodState(0, 0, .75f, .25f, 0, 0);
+            for (int tick : new int[] { 12, 19, 20, 21, 24, 39, 40 }) {
+                checkLivingUpdate(player, state, tick, 2, tick == 20 || tick == 40 ? 3 : 2);
+            }
+            checkLivingUpdate(player, state, 20, player.getMaxHealth(), player.getMaxHealth());
+            world.getGameRules()
+                .setOrCreateGameRule("naturalRegeneration", "false");
+            checkLivingUpdate(player, state, 20, 2, 2);
+            world.getGameRules()
+                .setOrCreateGameRule("naturalRegeneration", "true");
+            world.difficultySetting = EnumDifficulty.HARD;
+            checkLivingUpdate(player, state, 20, 2, 2);
+
+            world.difficultySetting = EnumDifficulty.PEACEFUL;
+            checkLivingUpdate(player, state, 40, 2, 3);
+            player.getFoodStats()
+                .onUpdate(player);
+            require(
+                player.getHealth() == 3 && state.getProtein() == 99
+                    && state.getHunger() == .75f + .002f
+                    && state.getStarveProgress() == .002f,
+                "Empty nutrition must still advance starvation without billing peaceful healing");
+
+            state.setFoodState(1, 6, .75f, .25f, .9999f, 0);
+            checkLivingUpdate(player, state, 20, 2, 3);
+            player.getFoodStats()
+                .onUpdate(player);
+            require(
+                player.getHealth() == 4 && state.getProtein() == 98 && state.getHunger() == .75f + .002f + 1,
+                "Only the second, food-funded heal should cost one hunger");
+            state.setFoodState(1, 6, .75f, .25f, .9999f, 0);
+            checkLivingUpdate(player, state, 20, player.getMaxHealth() - 1, player.getMaxHealth());
+            player.getFoodStats()
+                .onUpdate(player);
+            require(
+                state.getHealProgress() == 0 && state.getHunger() == .75f + .002f,
+                "Reaching maximum health in the peaceful entry must cancel paid recovery");
+        } finally {
+            world.difficultySetting = difficulty;
+            world.getGameRules()
+                .setOrCreateGameRule("naturalRegeneration", Boolean.toString(regeneration));
+            player.ticksExisted = time;
+        }
+    }
+
+    private static void checkLivingUpdate(EntityPlayerMP player, PlayerState state, int tick, float health,
+        float expected) {
+        player.setPosition(2.5, 250, 2.5);
+        player.motionX = player.motionY = player.motionZ = 0;
+        player.ticksExisted = tick;
+        player.setHealth(health);
+        NBTTagCompound before = state.toNBT();
+        NBTTagCompound projection = foodStatsSnapshot(player);
+        player.onLivingUpdate();
+        require(
+            player.getHealth() == expected && before.equals(state.toNBT())
+                && projection.equals(foodStatsSnapshot(player)),
+            "Unexpected independent recovery at tick " + tick);
     }
 
     private static NBTTagCompound foodStatsSnapshot(EntityPlayerMP player) {

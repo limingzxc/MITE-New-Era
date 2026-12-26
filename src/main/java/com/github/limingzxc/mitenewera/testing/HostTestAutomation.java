@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 import net.minecraft.server.MinecraftServer;
 
 import com.github.limingzxc.mitenewera.MiteNewEra;
+import com.github.limingzxc.mitenewera.world.gen.OverworldHostCheck;
 
 /** Explicit opt-in for a disposable dedicated-server fixture; no gameplay defaults are changed. */
 public final class HostTestAutomation {
@@ -19,8 +20,10 @@ public final class HostTestAutomation {
         }
         MinecraftServer server = MinecraftServer.getServer();
         try {
-            HostRuleTestRunner.Report report = HostRuleTestRunner
-                .run(new HostTestContext(server, server.worldServerForDimension(0), null));
+            HostTestContext context = new HostTestContext(server, server.worldServerForDimension(0), null);
+            HostRuleTestRunner.Report report = Boolean.getBoolean("mitenewera.generationTests")
+                ? HostRuleTestRunner.runChecks(OverworldHostCheck.checks(), context)
+                : HostRuleTestRunner.run(context);
             HostTestReportWriter
                 .write(Paths.get(System.getProperty("mitenewera.hostTestReport", "host-test-results.xml")), report);
             for (HostRuleTestRunner.Result result : report.getResults()) {

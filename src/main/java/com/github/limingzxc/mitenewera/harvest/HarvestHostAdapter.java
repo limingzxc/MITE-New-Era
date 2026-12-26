@@ -5,6 +5,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -20,7 +21,7 @@ import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 
 /**
- * Server-side bridge for the read-only harvest rules. It derives block facts
+ * Forge bridge for the read-only harvest rules. Server sessions derive block facts
  * from the live server world and commits costs through the shared hunger path.
  * Actual block removal, drops and unified item damage remain owned by the
  * ItemInWorldManager integration.
@@ -28,6 +29,27 @@ import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 public final class HarvestHostAdapter {
 
     private HarvestHostAdapter() {}
+
+    /** Project mapping for timber. Forge 1.7.10 permits bare hands on wood by default. */
+    static boolean requiresAxe(Block block) {
+        return block == Blocks.log || block == Blocks.log2 || block == Blocks.planks;
+    }
+
+    static boolean requiresTool(Block block) {
+        return requiresAxe(block) || !block.getMaterial()
+            .isToolNotRequired();
+    }
+
+    /**
+     * BreakSpeed already includes efficiency, potions, water and ground. For an admitted tool or a hand-diggable
+     * block, ForgeHooks.blockStrength will divide by hardness and 30 once after the event.
+     */
+    public static float forgeBreakSpeed(float hardness, float modifiedStrength, int rawXp) {
+        int level = ProgressionRules.levelForRawXp(rawXp, false);
+        float strength = modifiedStrength * (1f + .02f * level);
+        if (!(hardness > 0) || !Float.isFinite(hardness) || !Float.isFinite(strength)) return 0f;
+        return HarvestRules.calculateProgress(hardness, strength) * hardness * 30f;
+    }
 
     /** Resolver maps an observed registered block/meta pair to the documented project rule facts. */
     public interface TargetResolver {
@@ -266,8 +288,7 @@ public final class HarvestHostAdapter {
                 metadata,
                 hardness,
                 world.isAirBlock(x, y, z),
-                !block.getMaterial()
-                    .isToolNotRequired(),
+                requiresTool(block),
                 blockName.equals("block:minecraft:web"),
                 block.getHarvestTool(metadata),
                 block.getHarvestLevel(metadata));
@@ -360,8 +381,7 @@ public final class HarvestHostAdapter {
             metadata,
             hardness,
             world.isAirBlock(x, y, z),
-            !block.getMaterial()
-                .isToolNotRequired(),
+            requiresTool(block),
             blockName.equals("block:minecraft:web"),
             block.getHarvestTool(metadata),
             block.getHarvestLevel(metadata));

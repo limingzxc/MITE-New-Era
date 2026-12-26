@@ -10,22 +10,23 @@ import net.minecraft.item.ItemStack;
 
 import com.github.limingzxc.mitenewera.item.ITransportAuxItem;
 import com.github.limingzxc.mitenewera.item.repair.IRejectVanillaRepair;
+import com.github.limingzxc.mitenewera.production.kiln.KilnContainer;
 
-/** DIFF-P-086 partial pickup for the native furnace's ordinary, stackable output only. */
+/** DIFF-P-086 partial pickup for ordinary, stackable furnace and kiln output. */
 public final class FurnaceOutputPickup {
 
     private FurnaceOutputPickup() {}
 
     /** Other containers and output implementations retain their own transaction semantics. */
     public static boolean canHandle(Container container, int slotId, int button, int mode, EntityPlayer player) {
-        if (container == null || container.getClass() != ContainerFurnace.class
+        if (container == null || container.getClass() != ContainerFurnace.class && !(container instanceof KilnContainer)
             || slotId != 2
             || mode != 0
             || (button != 0 && button != 1)
             || player == null) return false;
         Slot slot = container.getSlot(slotId);
         ItemStack cursor = player.inventory.getItemStack();
-        return slot.getClass() == SlotFurnace.class && slot.canTakeStack(player)
+        return (container instanceof KilnContainer || slot.getClass() == SlotFurnace.class) && slot.canTakeStack(player)
             && cursor != null
             && !slot.isItemValid(cursor)
             && canCombine(slot.getStack(), cursor);
