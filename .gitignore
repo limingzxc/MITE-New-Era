@@ -82,6 +82,7 @@ out/
 ## Windows ##
 *.bat
 *.cmd
+!/启动铜矿营地.cmd
 *.ps1
 *.psm1
 *.psd1
