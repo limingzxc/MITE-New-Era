@@ -158,10 +158,11 @@ public class A01MixinBootstrapTest {
     public void protectedAnvilAndProgressionPatchesStayCommonAndEarly() throws ReflectiveOperationException {
         for (Mixins patch : new Mixins[] { Mixins.C01_PROTECTED_ANVIL_INPUTS, Mixins.B01_PROGRESSION_BRIDGE,
             Mixins.A03_PLAYER_STATE_NBT_GUARD, Mixins.C02_FURNACE_OUTPUT_PICKUP, Mixins.C01_GRAVEL_ITEM_METADATA,
-            Mixins.C03_BLOCK_HARDNESS, Mixins.C03_MINING_COSTS, Mixins.C04_GRAVEL_ORDINARY_DROP,
-            Mixins.C04_TALL_GRASS_SEEDS, Mixins.C07_OWNED_TOOL_DAMAGE, Mixins.B06_MOVEMENT_COST,
-            Mixins.B06_SERVER_JUMP_COST, Mixins.B06_ROWING_COST, Mixins.B04_REPRESENTATIVE_FOOD,
-            Mixins.B05_PLAYER_EFFECT_TICKS, Mixins.D04_KILN_OUTPUT, Mixins.E02_COMBAT_COST }) {
+            Mixins.C03_BLOCK_HARDNESS, Mixins.C03_MINING_COSTS, Mixins.C04_GATHER_FINISH,
+            Mixins.C04_GRAVEL_ORDINARY_DROP, Mixins.C04_TALL_GRASS_SEEDS, Mixins.C07_OWNED_TOOL_DAMAGE,
+            Mixins.B06_MOVEMENT_COST, Mixins.B06_SERVER_JUMP_COST, Mixins.B06_ROWING_COST,
+            Mixins.B04_REPRESENTATIVE_FOOD, Mixins.B05_PLAYER_EFFECT_TICKS, Mixins.D04_KILN_OUTPUT,
+            Mixins.E02_COMBAT_COST }) {
             AbstractBuilder builder = patch.getBuilder();
             assertEquals("EARLY", readField(builder, "phase").toString());
             assertTrue(readList(builder, "serverClasses").isEmpty());

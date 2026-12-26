@@ -7,14 +7,20 @@ import static com.github.limingzxc.mitenewera.harvest.drop.HarvestDropFixture.re
 
 import java.util.UUID;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.Explosion;
 import net.minecraftforge.common.util.FakePlayer;
 
 import com.github.limingzxc.mitenewera.content.R196ContentItems;
+import com.github.limingzxc.mitenewera.player.PlayerState;
+import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
@@ -30,6 +36,7 @@ public final class GravelDropHostCheck implements HostRuleCheck {
     @Override
     public void verify(HostTestContext context) {
         try (HarvestDropFixture fixture = new HarvestDropFixture(context)) {
+            bareHand(fixture);
             Item gravel = Item.getItemFromBlock(Blocks.gravel);
             fixture.mine(0, 0, false, 12, 3);
             fixture.output(gravel, 0);
@@ -55,6 +62,80 @@ public final class GravelDropHostCheck implements HostRuleCheck {
             fixture.mine(0, 0, false, 12, 3);
             fixture.suppressed(gravel);
         }
+    }
+
+    private static void tick(HarvestDropFixture fixture) {
+        fixture.world.getWorldInfo()
+            .incrementTotalWorldTime(fixture.world.getTotalWorldTime() + 1);
+        fixture.player.theItemInWorldManager.updateBlockRemoving();
+    }
+
+    private static void bareHand(HarvestDropFixture fixture) {
+        ItemInWorldManager manager = fixture.player.theItemInWorldManager;
+        fixture.player.onGround = true;
+        PlayerState state = PlayerStateModule.getOrCreate(fixture.player);
+        long start = fixture.world.getTotalWorldTime();
+        try {
+            fixture.prepare(0);
+            for (boolean pending : new boolean[] { true, false }) {
+                state.setFoodState(1, 1, 0, 0, 0, 0);
+                manager.onBlockClicked(X, Y, Z, 1);
+                if (pending) manager.uncheckedTryHarvestBlock(X, Y, Z);
+                for (int i = 0; i < 40; i++) tick(fixture);
+                manager.cancelDestroyingBlock(X, Y, Z);
+                for (int i = 0; i < 310; i++) tick(fixture);
+                manager.uncheckedTryHarvestBlock(X, Y, Z);
+                require(
+                    fixture.world.getBlock(X, Y, Z) == Blocks.gravel && Math.abs(state.getHunger() - .4f) < .00001f,
+                    "Aborted gravel still completed or charged, pending=" + pending);
+                fixture.noDrop();
+            }
+            state.setFoodState(0, 0, 0, 0, 0, 0);
+            manager.onBlockClicked(X, Y, Z, 1);
+            tick(fixture);
+            require(!manager.tryHarvestBlock(X, Y, Z) && state.getHunger() == 0, "Empty energy mined gravel");
+            fixture.noDrop();
+            state.setFoodState(1, 1, 0, 0, 0, 0);
+            manager.onBlockClicked(X, Y, Z, 1);
+            // Opening sample + 307 paid updates at the provisional Forge hardness of .6.
+            for (int i = 1; i <= 306; i++) {
+                tick(fixture);
+                if (i == 220) {
+                    manager.uncheckedTryHarvestBlock(X, Y, Z);
+                    manager.uncheckedTryHarvestBlock(X, Y, Z);
+                }
+                require(fixture.world.getBlock(X, Y, Z) == Blocks.gravel, "Gravel broke early at update " + i);
+            }
+            fixture.scripted(() -> tick(fixture), 12, 0, 3, 0, 3, 1);
+            manager.uncheckedTryHarvestBlock(X, Y, Z);
+            tick(fixture);
+            require(
+                fixture.world.isAirBlock(X, Y, Z) && Math.abs(state.getHunger() - 3.07f) < .00001f,
+                "Gravel finish or charge mismatch");
+            pickup(fixture, R196ContentItems.requireItem("copper_nugget"));
+            fixture.mineWith(0, null, 0, false, 12, 1, 3, 1, 16, 1);
+            pickup(fixture, R196ContentItems.requireItem("flint_fragment"));
+        } finally {
+            fixture.world.getWorldInfo()
+                .incrementTotalWorldTime(start);
+        }
+    }
+
+    private static void pickup(HarvestDropFixture fixture, Item expected) {
+        EntityItem drop = fixture.output(expected, 0);
+        ItemStack[] slots = fixture.player.inventory.mainInventory;
+        for (int i = 0; i < slots.length; i++) slots[i] = new ItemStack(Items.stick, 64);
+        drop.delayBeforeCanPickup = 0;
+        drop.onCollideWithPlayer(fixture.player);
+        require(!drop.isDead && drop.getEntityItem().stackSize == 1, "Full inventory lost gravel material");
+        slots[1] = null;
+        drop.onCollideWithPlayer(fixture.player);
+        require(drop.isDead, "Accepted gravel material remained in world");
+        HarvestDropFixture.expect(slots[1], expected, 0);
+        NBTTagList saved = fixture.player.inventory.writeToNBT(new NBTTagList());
+        fixture.player.inventory.readFromNBT(saved);
+        HarvestDropFixture.expect(fixture.player.inventory.mainInventory[1], expected, 0);
+        java.util.Arrays.fill(fixture.player.inventory.mainInventory, null);
     }
 
     private static void minerals(HarvestDropFixture fixture) {

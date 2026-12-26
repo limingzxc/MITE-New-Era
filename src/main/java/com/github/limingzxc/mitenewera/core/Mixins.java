@@ -57,6 +57,10 @@ public enum Mixins implements IMixins {
         new MixinBuilder("C03 server mining costs").addCommonMixins("harvest.MixinItemInWorldManager_MiningCosts")
             .setPhase(Phase.EARLY)),
 
+    C04_GATHER_FINISH(new MixinBuilder("C04 full gravel and grass dig progress")
+        .addCommonMixins("harvest.MixinItemInWorldManager_GatherFinish")
+        .setPhase(Phase.EARLY)),
+
     C04_GRAVEL_ORDINARY_DROP(
         new MixinBuilder("C04 select gravel drops once").addCommonMixins("harvest.MixinBlockGravel_Drops")
             .setPhase(Phase.EARLY)),
