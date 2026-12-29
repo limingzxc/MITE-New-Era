@@ -12,8 +12,8 @@ import com.github.limingzxc.mitenewera.furnace.FurnaceCatalog.Fuel;
 import com.github.limingzxc.mitenewera.furnace.FurnaceCatalog.Material;
 import com.github.limingzxc.mitenewera.furnace.FurnaceCatalog.Recipe;
 
-/** D03-01. Unregistered, server-owned device. The embedding block supplies its body and verified bindings. */
-public final class HeatFurnace extends TileEntity {
+/** D03-01 server-owned device. The registered subclass supplies a body and verified bindings. */
+public class HeatFurnace extends TileEntity {
 
     public enum Mouth {
         OPEN,
@@ -21,12 +21,12 @@ public final class HeatFurnace extends TileEntity {
         BLOCKED
     }
 
-    private final FurnaceCatalog catalog;
-    private final Body body;
+    final FurnaceCatalog catalog;
+    final Body body;
     private ForgeDirection front;
-    private ItemStack input;
-    private ItemStack fuel;
-    private ItemStack output;
+    ItemStack input;
+    ItemStack fuel;
+    ItemStack output;
     private int heat;
     private int duration;
     private int burn;
@@ -47,6 +47,11 @@ public final class HeatFurnace extends TileEntity {
 
     public ForgeDirection front() {
         return front;
+    }
+
+    final void orient(ForgeDirection facing) {
+        front = horizontal(facing);
+        markDirty();
     }
 
     public int burnTicks() {

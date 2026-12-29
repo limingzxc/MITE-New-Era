@@ -25,7 +25,6 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
 
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
@@ -34,7 +33,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 
 /** Real item serialization, containers, placement and native silk harvest on a disposable server-world site. */
-public final class GravelItemMetadataHostCheck implements HostRuleCheck {
+public final class GravelItemMetadataHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     private static final int X = 48;
     private static final int Y = 240;
@@ -51,7 +51,7 @@ public final class GravelItemMetadataHostCheck implements HostRuleCheck {
         WorldServer world = (WorldServer) context.getWorld();
         Item gravel = Item.getItemFromBlock(Blocks.gravel);
         require(gravel instanceof ItemBlock && gravel.getHasSubtypes(), "Gravel must retain item subtypes");
-        require(gravel.getItemStackLimit() == 64, "Gravel stack limit changed");
+        require(gravel.getItemStackLimit() == 4, "R196 ItemGravel must stack to four");
         for (int metadata = 0; metadata <= 2; metadata++) {
             int expected = metadata == 2 ? 2 : 0;
             require(gravel.getMetadata(metadata) == expected, "Gravel item placement metadata differs");
@@ -64,8 +64,8 @@ public final class GravelItemMetadataHostCheck implements HostRuleCheck {
         require(Blocks.stone.damageDropped(2) == 0, "Unrelated block dropped metadata was changed");
         require(Blocks.wool.damageDropped(7) == 7, "Existing subtype block metadata was changed");
         verifyFlint();
-        verifySerialization(new ItemStack(gravel, 64, 0));
-        verifySerialization(new ItemStack(gravel, 64, 2));
+        verifySerialization(new ItemStack(gravel, 4, 0));
+        verifySerialization(new ItemStack(gravel, 4, 2));
         verifySubtypeTransfers(gravel);
         verifyWorldPaths(world, (ItemBlock) gravel);
     }
@@ -131,26 +131,26 @@ public final class GravelItemMetadataHostCheck implements HostRuleCheck {
             InventoryBasic chest = new InventoryBasic("C01-05 gravel chest", false, 27);
             InventoryBasic source = intoChest ? player : chest;
             InventoryBasic destination = intoChest ? chest : player;
-            source.setInventorySlotContents(0, new ItemStack(gravel, 64, 2));
-            destination.setInventorySlotContents(0, new ItemStack(gravel, 63, 0));
+            source.setInventorySlotContents(0, new ItemStack(gravel, 4, 2));
+            destination.setInventorySlotContents(0, new ItemStack(gravel, 3, 0));
             ItemStack returned = new ContainerChest(player, chest).transferStackInSlot(null, intoChest ? 54 : 0);
-            requireEqual(new ItemStack(gravel, 64, 2), returned, "Gravel shift return");
+            requireEqual(new ItemStack(gravel, 4, 2), returned, "Gravel shift return");
             require(source.getStackInSlot(0) == null, "Gravel shift retained source");
-            requireEqual(new ItemStack(gravel, 63, 0), destination.getStackInSlot(0), "Distinct gravel subtype merged");
-            require(count(destination, gravel, 0, 64) == 63, "Ordinary gravel count changed");
-            require(count(destination, gravel, 2, 64) == 64, "Nether gravel count changed");
+            requireEqual(new ItemStack(gravel, 3, 0), destination.getStackInSlot(0), "Distinct gravel subtype merged");
+            require(count(destination, gravel, 0, 4) == 3, "Ordinary gravel count changed");
+            require(count(destination, gravel, 2, 4) == 4, "Nether gravel count changed");
         }
         InventoryBasic player = new InventoryBasic("C01-05 full ordinary gravel", false, 36);
         InventoryBasic chest = new InventoryBasic("C01-05 rejected nether gravel", false, 27);
         for (int slot = 0; slot < 36; slot++) {
-            player.setInventorySlotContents(slot, new ItemStack(gravel, 63, 0));
+            player.setInventorySlotContents(slot, new ItemStack(gravel, 3, 0));
         }
         chest.setInventorySlotContents(0, new ItemStack(gravel, 1, 2));
         require(
             new ContainerChest(player, chest).transferStackInSlot(null, 0) == null,
             "Distinct subtype filled 0-stack");
         requireEqual(new ItemStack(gravel, 1, 2), chest.getStackInSlot(0), "Rejected subtype source");
-        require(count(player, gravel, 0, 64) == 2268, "Rejected subtype changed destination");
+        require(count(player, gravel, 0, 4) == 108, "Rejected subtype changed destination");
     }
 
     private static int count(InventoryBasic inventory, Item item, int metadata, int limit) {

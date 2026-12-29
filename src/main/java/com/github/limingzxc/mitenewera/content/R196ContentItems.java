@@ -45,7 +45,8 @@ public final class R196ContentItems {
         Map<String, Item> pending = new LinkedHashMap<String, Item>();
         for (Map.Entry<String, ItemDefinition> entry : definitions.entrySet()) {
             String name = entry.getKey();
-            Item item = new Item().setMaxStackSize(
+            Item material = COPPER_INGOT.equals(name) || COPPER_NUGGET.equals(name) ? new CopperMaterial() : new Item();
+            Item item = material.setMaxStackSize(
                 entry.getValue()
                     .getKnownStackLimit()
                     .getAsInt())
@@ -77,6 +78,15 @@ public final class R196ContentItems {
         Item item = registeredItems.get(registryName);
         if (item == null) throw new IllegalArgumentException("Not a registered R196 material: " + registryName);
         return item;
+    }
+
+    private static final class CopperMaterial extends Item {
+
+        @Override
+        @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+        public int getColorFromItemStack(net.minecraft.item.ItemStack stack, int pass) {
+            return this == copperNugget() ? 0xff8d60 : 0xff9961;
+        }
     }
 
     private static String texture(String name) {

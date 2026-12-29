@@ -7,7 +7,7 @@ import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 
-/** Opt-in B01 host experiment. The extended property owns XP; vanilla fields are projections. */
+/** B01. The extended property owns XP, vanilla fields are projections. */
 public final class ProgressionBridge {
 
     public static final String ENABLE_PROPERTY = "mitenewera.enableProgressionBridge";
@@ -15,7 +15,7 @@ public final class ProgressionBridge {
     private ProgressionBridge() {}
 
     public static boolean isEnabled() {
-        return Boolean.getBoolean(ENABLE_PROPERTY);
+        return Boolean.parseBoolean(System.getProperty(ENABLE_PROPERTY, "true"));
     }
 
     /** Called only from the server's game-thread experience entry point. */
@@ -41,8 +41,7 @@ public final class ProgressionBridge {
         int level = ProgressionRules.levelForRawXp(rawXp, player.capabilities.isCreativeMode);
         player.experienceTotal = rawXp;
         player.experienceLevel = level;
-        // The negative-XP HUD remains a later task. This placeholder is explicit
-        // and does not invent a legacy negative-level bar interpolation.
+        // SurvivalHud renders signed debt directly. The vanilla bar gets no negative fraction.
         player.experience = rawXp < 0 ? 0.0f
             : (float) (rawXp - ProgressionRules.xpRequiredForLevel(level))
                 / (float) (ProgressionRules.xpRequiredForLevel(level + 1) - ProgressionRules.xpRequiredForLevel(level));

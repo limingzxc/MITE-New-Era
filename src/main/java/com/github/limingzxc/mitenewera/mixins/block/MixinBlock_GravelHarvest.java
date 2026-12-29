@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.github.limingzxc.mitenewera.harvest.drop.ForageHarvest;
 import com.github.limingzxc.mitenewera.harvest.drop.GravelHarvest;
 
 @Mixin(Block.class)
@@ -34,9 +35,13 @@ public abstract class MixinBlock_GravelHarvest {
             && !player.capabilities.isCreativeMode
             && !(player instanceof FakePlayer)) {
             GravelHarvest.harvest(world, x, y, z, metadata, fortune, player.getRNG());
-        } else {
-            block.dropBlockAsItem(world, x, y, z, metadata, fortune);
-        }
+        } else if ((block == Blocks.leaves || block == Blocks.tallgrass) && !world.isRemote
+            && !player.capabilities.isCreativeMode
+            && !(player instanceof FakePlayer)) {
+                ForageHarvest.harvest(block, world, x, y, z, metadata, fortune, player.getRNG());
+            } else {
+                block.dropBlockAsItem(world, x, y, z, metadata, fortune);
+            }
     }
 
     @Inject(

@@ -6,6 +6,7 @@ import net.minecraft.network.play.client.C03PacketPlayer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,6 +21,16 @@ public abstract class MixinNetHandlerPlayServer_GroundMovement {
     @Shadow
     private double lastPosX;
     @Shadow
+    private double lastPosY;
+    @Unique
+    private boolean mitenewera$grounded;
+
+    @Inject(method = "processPlayer", at = @At("HEAD"), require = 1)
+    private void mitenewera$before(C03PacketPlayer packet, CallbackInfo ci) {
+        mitenewera$grounded = playerEntity.onGround;
+    }
+
+    @Shadow
     private double lastPosZ;
 
     // addMovementStat is still speculative. Only the accepted path reaches handleFalling.
@@ -29,6 +40,6 @@ public abstract class MixinNetHandlerPlayServer_GroundMovement {
         require = 1,
         allow = 1)
     private void mitenewera$acceptedMovement(C03PacketPlayer packet, CallbackInfo callback) {
-        GroundMovementBridge.acceptedMove(playerEntity, lastPosX, lastPosZ);
+        GroundMovementBridge.acceptedMove(playerEntity, lastPosX, lastPosY, lastPosZ, mitenewera$grounded);
     }
 }

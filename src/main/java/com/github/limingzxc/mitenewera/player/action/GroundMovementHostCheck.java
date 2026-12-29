@@ -58,6 +58,7 @@ public final class GroundMovementHostCheck implements HostRuleCheck {
                 world.setBlock(x, Y + 3, Z, Blocks.stone, 0, 2);
             }
             fixture.mealAndMovement();
+            fixture.jumps();
             fixture.exchange();
             fixture.exclusions(world);
             fixture.vanilla();
@@ -131,12 +132,16 @@ public final class GroundMovementHostCheck implements HostRuleCheck {
         }
 
         private void position(double x, boolean ground) throws Exception {
+            position(x, Y, ground);
+        }
+
+        private void position(double x, double y, boolean ground) throws Exception {
             player.motionX = player.motionY = player.motionZ = 0;
             PacketBuffer data = new PacketBuffer(Unpooled.buffer());
             try {
                 data.writeDouble(x)
-                    .writeDouble(Y)
-                    .writeDouble(Y + 1.62)
+                    .writeDouble(y)
+                    .writeDouble(y + 1.62)
                     .writeDouble(Z + .5)
                     .writeBoolean(ground);
                 C04PacketPlayerPosition packet = new C04PacketPlayerPosition();
@@ -208,6 +213,25 @@ public final class GroundMovementHostCheck implements HostRuleCheck {
             sprint(false);
         }
 
+        private void jumps() throws Exception {
+            float expected = state.getHunger();
+            float vanilla = exhaustion();
+            for (boolean running : new boolean[] { true, false }) {
+                player.setSprinting(running);
+                position(2.5, Y + .38, false);
+                expected += .002f;
+                expected += running ? .8f : .2f;
+                require(state.getHunger() == expected && exhaustion() == vanilla, "Jump edge");
+                position(2.5, Y + .6, false);
+                expected += .002f;
+                require(state.getHunger() == expected, "Second airborne packet charged twice");
+                position(2.5, Y, true);
+                expected += .002f;
+                require(state.getHunger() == expected, "Landing charged a jump");
+            }
+            sprint(true);
+        }
+
         private void exclusions(WorldServer world) throws Exception {
             state.setFoodState(2, 1, 0, 0, 0, 0);
             world.setBlock(4, Y, Z, Blocks.stone, 0, 2);
@@ -226,14 +250,16 @@ public final class GroundMovementHostCheck implements HostRuleCheck {
             checkMove(3.5, true, 0, false);
             player.capabilities.disableDamage = false;
             world.setBlock(2, Y, Z, Blocks.water, 0, 2);
-            float expected = state.getHunger() + .002f;
+            float expected = state.getHunger() + .002f + .015f;
             position(2.5, true);
-            require(player.posX == 2.5 && state.getHunger() == expected, "Water entry incurred a ground fee");
+            require(
+                player.posX == 2.5 && state.getHunger() == expected,
+                "Water entry should only incur a swimming fee");
             world.setBlock(2, Y, Z, Blocks.air, 0, 2);
         }
 
         private void vanilla() throws Exception {
-            System.clearProperty(FoodStatsBridge.ENABLE_PROPERTY);
+            System.setProperty(FoodStatsBridge.ENABLE_PROPERTY, "false");
             float before = exhaustion();
             NBTTagCompound original = state.toNBT();
             position(3.5, true);

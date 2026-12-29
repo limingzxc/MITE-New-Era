@@ -319,7 +319,7 @@ public class PlayerStateTest {
     }
 
     @Test
-    public void signedExperienceSurvivesNbtAndDimensionCloneButDeathResetDoesNotGuessRespawnDebt() {
+    public void signedExperienceSurvivesNbtAndDimensionCloneAndOrdinaryDeathAddsDebt() {
         PlayerState state = PlayerState.createNewPlayer();
         state.changeExperience(-21, false, 6);
         PlayerState restored = PlayerState.createNewPlayer();
@@ -329,7 +329,7 @@ public class PlayerStateTest {
         clone.copyForClone(restored, PlayerState.CloneKind.DIMENSION_CHANGE);
         assertEquals(-21, clone.getRawXp());
         clone.copyForClone(restored, PlayerState.CloneKind.DEATH);
-        assertEquals(0, clone.getRawXp());
+        assertEquals(-41, clone.getRawXp());
     }
 
     private static PlayerState stateWithProgress() {

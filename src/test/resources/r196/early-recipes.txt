@@ -1,0 +1,54 @@
+# R196 production-runtime, recipes by sorted_index. Tick oracle for a level-0 player at copper, ordinary grade.
+# id result count difficulty bench maximumQuality skillMasks ticks width(0=shapeless) cells(32767=wildcard)
+2 copper_pickaxe 1 1250.0 4 4 256 293 3 copper_ingot copper_ingot copper_ingot - stick - - stick -
+54 copper_ingot 1 400.0 - - 256 163 3 copper_nugget copper_nugget copper_nugget copper_nugget copper_nugget copper_nugget copper_nugget copper_nugget copper_nugget
+68 chest 1 640.0 - - 128 210 3 planks:32767 planks:32767 planks:32767 planks:32767 - planks:32767 planks:32767 planks:32767 planks:32767
+104 stone_furnace 1 1600.0 - - 16 372 3 cobblestone:32767 cobblestone:32767 cobblestone:32767 cobblestone:32767 - cobblestone:32767 cobblestone:32767 cobblestone:32767 cobblestone:32767
+165 ladder 2 175.0 - - 128 109 3 stick - stick stick stick stick stick - stick
+200 copper_hoe 1 850.0 4 4 256 230 2 copper_ingot copper_ingot - stick - stick
+213 flint_shovel 1 175.0 - 3 16 109 2 flint - stick - stick sinew
+214 flint_axe 1 375.0 - 3 16 157 2 flint flint flint stick sinew stick
+218 wooden_door 1 480.0 - - 128 180 2 planks:32767 planks:32767 planks:32767 planks:32767 planks:32767 planks:32767
+272 fence 2 150.0 - - 128 102 3 stick stick stick stick stick stick
+278 bowl 4 240.0 - - 128,1024 126 3 planks:32767 - planks:32767 - planks:32767 -
+285 bed 1 480.0 - - 128 180 3 wool:32767 wool:32767 wool:32767 planks:32767 planks:32767 planks:32767
+300 flint_hatchet 1 175.0 - 3 16 109 2 flint stick sinew stick
+302 flint_knife 1 150.0 - 3 16 102 2 flint sinew stick -
+305 flint 1 100.0 - - - 83 2 flint_fragment flint_fragment flint_fragment flint_fragment
+310 clay_furnace 1 320.0 - - - 145 2 clay:32767 clay:32767 clay:32767 clay:32767
+311 tool_bench 1 270.0 - - - 134 2 flint string stick log
+312 tool_bench 1 270.0 - - - 134 2 flint sinew stick log
+313 tool_bench:1 1 270.0 - - - 134 2 flint string stick log:1
+314 tool_bench:1 1 270.0 - - - 134 2 flint sinew stick log:1
+315 tool_bench:2 1 270.0 - - - 134 2 flint string stick log:2
+316 tool_bench:2 1 270.0 - - - 134 2 flint sinew stick log:2
+317 tool_bench:3 1 270.0 - - - 134 2 flint string stick log:3
+318 tool_bench:3 1 270.0 - - - 134 2 flint sinew stick log:3
+319 tool_bench:4 1 605.0 1 - - 188 2 copper_ingot leather stick planks
+320 tool_bench:4 1 605.0 1 - - 188 2 copper_ingot leather stick planks:1
+321 tool_bench:4 1 605.0 1 - - 188 2 copper_ingot leather stick planks:2
+322 tool_bench:4 1 605.0 1 - - 188 2 copper_ingot leather stick planks:3
+357 clay 1 100.0 - - - 83 2 clay_ball clay_ball clay_ball clay_ball
+400 flour 1 75.0 - - - 62 3 wheat wheat wheat
+401 flour 1 75.0 - - - 62 1 wheat wheat wheat
+419 tool_bench 1 270.0 - - - 134 1 flint_knife log
+420 tool_bench:1 1 270.0 - - - 134 1 flint_knife log:1
+421 tool_bench:2 1 270.0 - - - 134 1 flint_knife log:2
+422 tool_bench:3 1 270.0 - - - 134 1 flint_knife log:3
+448 stick 4 160.0 - - - 104 1 planks:32767 planks:32767
+449 torch 4 50.0 - - - 41 1 coal stick
+450 torch 4 50.0 - - - 41 1 coal:1 stick
+477 flint_fragment 4 100.0 - - - 83 1 flint
+490 wheat_seeds 2 25.0 - - - 25 1 wheat
+491 sinew 4 50.0 - - - 41 1 leather
+492 flint_knife 1 25.0 - 3 - 25 1 tool_bench
+493 flint_knife 1 25.0 - 3 - 25 1 tool_bench:1
+494 flint_knife 1 25.0 - 3 - 25 1 tool_bench:2
+495 flint_knife 1 25.0 - 3 - 25 1 tool_bench:3
+503 planks 4 120.00001 0.5 - 128 85 1 log
+504 planks:1 4 120.00001 0.5 - 128 85 1 log:1
+505 planks:2 4 120.00001 0.5 - 128 85 1 log:2
+506 planks:3 4 120.00001 0.5 - 128 85 1 log:3
+703 mushroom_stew 1 25.0 - - 8 25 0 brown_mushroom red_mushroom water_bowl
+788 dough 1 50.0 - - - 41 0 flour water_bowl
+837 copper_nugget 9 400.0 - - - 163 0 copper_ingot

@@ -31,7 +31,8 @@ public abstract class MixinItemFood_OrdinaryUse {
         CallbackInfoReturnable<ItemStack> callback) {
         Item item = (Item) (Object) this;
         if (!FoodUseBridge.handles(item, player)) return;
-        if (world == player.worldObj && stack != null && stack.getItem() == item) FoodUseBridge.finish(player, stack);
+        if (world == player.worldObj && stack != null && stack.getItem() == item)
+            stack = FoodUseBridge.finish(player, stack);
         // Also suppress direct, early and repeated vanilla callbacks, including the client status echo.
         callback.setReturnValue(stack);
     }

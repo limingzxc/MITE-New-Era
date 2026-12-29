@@ -23,14 +23,14 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** G03-COW-HIDE. Reset the victim RNG at death so combat cannot change the drop vectors. */
-public final class CowHideHostCheck implements HostRuleCheck {
+public final class CowHideHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     @Override
     public String id() {

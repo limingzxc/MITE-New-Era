@@ -2,9 +2,11 @@ package com.github.limingzxc.mitenewera.player.metabolism;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.EnumDifficulty;
 
+import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules.HungerStep;
@@ -14,8 +16,7 @@ import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules.U
 /**
  * Server-side adapter for the custom food stores. The mixin owns the vanilla
  * private fields and delegates one complete update here; this class owns no
- * second copy of food state. The bridge is opt-in until the game-side review
- * confirms the HUD and save compatibility mapping.
+ * second copy of food state. The ordinary preset enables it for new survival worlds.
  */
 public final class FoodStatsBridge {
 
@@ -24,7 +25,7 @@ public final class FoodStatsBridge {
     private FoodStatsBridge() {}
 
     public static boolean isEnabled() {
-        return Boolean.getBoolean(ENABLE_PROPERTY);
+        return Boolean.parseBoolean(System.getProperty(ENABLE_PROPERTY, "true"));
     }
 
     /** Narrow field adapter implemented by the FoodStats mixin. */
@@ -69,6 +70,11 @@ public final class FoodStatsBridge {
                     .isMalnourished());
         }
 
+        int beforeSatiation = state.getSatiation();
+        int beforeNutrition = state.getNutrition();
+        boolean beforeEnergy = state.hasFoodEnergy();
+        boolean beforeMalnourished = state.getLongTermNutritionState()
+            .isMalnourished();
         Update nutrition = state.advanceNutritionUpdate(creative);
         FoodMetabolismRules.Water water = readWaterLevel(player);
         float multiplier = FoodMetabolismRules
@@ -124,6 +130,12 @@ public final class FoodStatsBridge {
         fields.mitenewera$setFoodLevel(Math.max(0, hunger.getSatiation()));
         fields.mitenewera$setSaturationLevel(Math.max(0.0f, hunger.getNutrition()));
         fields.mitenewera$setFoodTimer(0);
+        // The immediate empty/available transition already publishes its own snapshot.
+        if (beforeEnergy == state.hasFoodEnergy() && player instanceof EntityPlayerMP
+            && ((EntityPlayerMP) player).playerNetServerHandler != null
+            && (beforeSatiation != state.getSatiation() || beforeNutrition != state.getNutrition()
+                || beforeMalnourished != nutrition.isMalnourished()))
+            PlayerStateNetwork.sendTo((EntityPlayerMP) player, state);
 
         if (recovery.getHealingRequest() > 0) {
             player.heal((float) recovery.getHealingRequest());

@@ -117,9 +117,12 @@ public final class PlayerStateModule {
             if (oldState != null && newState != null) {
                 newState.copyForClone(
                     oldState,
-                    event.wasDeath ? PlayerState.CloneKind.DEATH : PlayerState.CloneKind.DIMENSION_CHANGE);
+                    event.wasDeath ? PlayerState.CloneKind.DEATH : PlayerState.CloneKind.DIMENSION_CHANGE,
+                    event.wasDeath && event.original.worldObj.getGameRules()
+                        .getGameRuleBooleanValue("keepInventory"));
                 if (ProgressionBridge.isEnabled()) {
                     ProgressionBridge.projectVanillaFields(event.entityPlayer, newState);
+                    if (event.wasDeath) event.entityPlayer.setHealth(event.entityPlayer.getHealth());
                 }
                 syncIfServerPlayer(event.entityPlayer);
             }

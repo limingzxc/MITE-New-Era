@@ -94,6 +94,7 @@ public final class PlayerEnergyMovementClientCheck {
             player.onLivingUpdate();
             require(!player.isSprinting(), "Vanilla collision must still cancel sprint");
             verifyFoodPrediction(player);
+            SurvivalClientCheck.verify(player);
         } finally {
             minecraft.playerController = original;
             MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(world));

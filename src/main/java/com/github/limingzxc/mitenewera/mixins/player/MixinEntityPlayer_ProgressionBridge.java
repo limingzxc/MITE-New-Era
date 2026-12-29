@@ -7,14 +7,27 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
+import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 
-/** B01-02 opt-in entry point; inactive in ordinary worlds until explicitly enabled. */
+/** B01 and E03 share the server's raw XP owner. */
 @Mixin(EntityPlayer.class)
 public abstract class MixinEntityPlayer_ProgressionBridge {
+
+    @Inject(method = "getExperiencePoints", at = @At("HEAD"), cancellable = true, require = 1)
+    private void mitenewera$deathExperience(EntityPlayer attacker, CallbackInfoReturnable<Integer> cir) {
+        EntityPlayer player = (EntityPlayer) (Object) this;
+        if (ProgressionBridge.isEnabled() && !player.worldObj.isRemote) cir.setReturnValue(
+            ProgressionRules.deathAward(
+                PlayerStateModule.getOrCreate(player)
+                    .getRawXp(),
+                player.worldObj.getGameRules()
+                    .getGameRuleBooleanValue("keepInventory")));
+    }
 
     @Inject(method = "addExperience", at = @At("HEAD"), cancellable = true, require = 1)
     private void mitenewera$changeRawExperience(int delta, CallbackInfo callback) {

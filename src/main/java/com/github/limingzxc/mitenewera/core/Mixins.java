@@ -11,6 +11,58 @@ import com.gtnewhorizon.gtnhmixins.builders.MixinBuilder;
  */
 public enum Mixins implements IMixins {
 
+    ORDINARY_WORLD(new MixinBuilder("R196 ordinary survival and early deposits")
+        .addCommonMixins(
+            "world.MixinGameRules_Ordinary",
+            "world.MixinMinecraftServer_Difficulty",
+            "world.MixinMapGenVillage_Progress",
+            "world.MixinBiomeDecorator_EarlyDeposits")
+        .addClientMixins("client.MixinGuiOptions_Difficulty", "client.MixinGuiIngameForge_Health")
+        .setPhase(Phase.EARLY)),
+
+    F01_SLEEP(new MixinBuilder("F01 rest and interrupted sleep")
+        .addCommonMixins("world.MixinWorldServer_Sleep", "player.MixinPlayer_Rest")
+        .setPhase(Phase.EARLY)),
+
+    E02_EARLY_COMBAT(new MixinBuilder("E01-E03 early melee, defense, effects and respawn")
+        .addCommonMixins(
+            "player.MixinLiving_Combat",
+            "player.MixinPlayer_Combat",
+            "player.MixinPlayerMP_Grace",
+            "entity.MixinMob_BloodMoon",
+            "entity.MixinPotion_EarlyEffects")
+        .setPhase(Phase.EARLY)),
+
+    F02_WHEAT(new MixinBuilder("F02 field moisture, wheat, hoe and water bowls")
+        .addCommonMixins(
+            "block.MixinBlockCrops_Wheat",
+            "block.MixinBlockFarmland_Moisture",
+            "item.MixinItem_BowlWater",
+            "item.MixinItemStack_Placement")
+        .addClientMixins("client.MixinBlock_FarmIcons")
+        .setPhase(Phase.EARLY)),
+
+    C03_EARLY_HARVEST(new MixinBuilder("C03/C06 natural materials and timed mining")
+        .addCommonMixins(
+            "block.MixinBlock_HarvestSpeed",
+            "player.MixinItemInWorldManager_EarlyHarvest",
+            "block.MixinFoliage_Forage",
+            "block.MixinBlock_EarlyOre",
+            "block.MixinBlockOre_CoalAward")
+        .setPhase(Phase.EARLY)),
+
+    D03_HEAT_FURNACES(new MixinBuilder("D03/D04 heat checks and hopper rewards")
+        .addCommonMixins("inventory.MixinTileEntityHopper_HeatOutput", "inventory.MixinTileEntityFurnace_HeatPolicy")
+        .setPhase(Phase.EARLY)),
+
+    D02_TIMED_CRAFTING(new MixinBuilder("D02/D05 early survival crafting")
+        .addCommonMixins(
+            "inventory.MixinContainer_TimedCrafting",
+            "inventory.MixinCraftingManager_EarlyPolicy",
+            "inventory.MixinInventoryCrafting_Revision")
+        .addClientMixins("client.MixinContainer_CraftProperties", "client.MixinGuiContainer_CraftPreview")
+        .setPhase(Phase.EARLY)),
+
     /** Removable server startup probe used to prove the early loader is active. */
     A01_SERVER_STARTUP_PROBE(new MixinBuilder("A01 removable server startup probe")
         .addServerMixins("server.MixinMinecraftServer_A01StartupProbe")
@@ -44,11 +96,14 @@ public enum Mixins implements IMixins {
     C04_GRAVEL_HARVEST(new MixinBuilder("C04 layered gravel harvest").addCommonMixins("block.MixinBlock_GravelHarvest")
         .setPhase(Phase.EARLY)),
 
-    G03_COW_HIDE(new MixinBuilder("G03-COW-HIDE ordinary cow leather").addCommonMixins("entity.MixinEntityCow_Hide")
+    G03_COW_HIDE(new MixinBuilder("G03 early hunting")
+        .addCommonMixins("entity.MixinEntityCow_Hide", "entity.MixinEntitySheep_Hunt")
         .setPhase(Phase.EARLY)),
 
-    B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 opt-in progression bridge")
+    B01_PROGRESSION_BRIDGE(new MixinBuilder("B01 progression bridge")
         .addCommonMixins(
+            "entity.MixinEntityXPOrb_Ownership",
+            "player.MixinEntityLivingBase_DeathAward",
             "player.MixinEntityPlayer_ProgressionBridge",
             "player.MixinEntityLivingBase_ProgressionCapacity")
         .setPhase(Phase.EARLY)),
@@ -61,13 +116,14 @@ public enum Mixins implements IMixins {
         .addCommonMixins("player.MixinEntity_PlayerStatePersistenceGuard")
         .setPhase(Phase.EARLY)),
 
-    /** B07 opt-in FoodStats bridge; the runtime property keeps vanilla worlds unchanged until review. */
-    B07_FOOD_STATS_METABOLISM(new MixinBuilder("B07 opt-in server FoodStats metabolism bridge")
-        .addCommonMixins("player.MixinFoodStats_Metabolism")
-        .setPhase(Phase.EARLY)),
+    B07_FOOD_STATS_METABOLISM(
+        new MixinBuilder("B07 server FoodStats metabolism bridge").addCommonMixins("player.MixinFoodStats_Metabolism")
+            .setPhase(Phase.EARLY)),
 
-    B04_ORDINARY_FOOD_USE(new MixinBuilder("B04-09 opt-in apple and bread use")
+    B04_ORDINARY_FOOD_USE(new MixinBuilder("B04 early food intake")
         .addCommonMixins(
+            "item.MixinItem_SeedFood",
+            "item.MixinItemSoup_ReturnBowl",
             "item.MixinItemFood_OrdinaryUse",
             "player.MixinEntityPlayer_OrdinaryUse",
             "player.MixinNetHandlerPlayServer_OrdinaryUse")

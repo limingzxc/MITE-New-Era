@@ -15,6 +15,9 @@ import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 @Mod(modid = MiteNewEra.MODID, version = Tags.VERSION, name = MiteNewEra.NAME, acceptedMinecraftVersions = "[1.7.10]")
 public class MiteNewEra {
 
+    @Mod.Instance("mitenewera")
+    public static MiteNewEra instance;
+
     public static final String MODID = "mitenewera";
     public static final String NAME = "MITE New Era";
     public static final Logger LOG = LogManager.getLogger(MODID);

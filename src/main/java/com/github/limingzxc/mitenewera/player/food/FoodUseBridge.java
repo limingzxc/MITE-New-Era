@@ -10,7 +10,10 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.ChatComponentTranslation;
 
+import com.github.limingzxc.mitenewera.content.ContentCatalog.FoodDefinition;
+import com.github.limingzxc.mitenewera.content.EarlyContent;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
@@ -56,7 +59,31 @@ public final class FoodUseBridge {
     }
 
     public static boolean handles(Item item, EntityPlayer player) {
-        return (item == Items.apple || item == Items.bread) && MovementEnergyRules.enabled(player);
+        return profile(item) != null && MovementEnergyRules.enabled(player);
+    }
+
+    private static OrdinaryFood profile(Item item) {
+        if (item == Items.apple) return OrdinaryFood.RED_APPLE;
+        if (item == Items.bread) return OrdinaryFood.BREAD;
+        if (item == EarlyContent.DOUGH) return OrdinaryFood.DOUGH;
+        if (item == Items.wheat_seeds) return OrdinaryFood.SEEDS;
+        if (item == Items.mushroom_stew) return OrdinaryFood.STEW;
+        if (item == Items.beef) return OrdinaryFood.BEEF;
+        if (item == Items.cooked_beef) return OrdinaryFood.STEAK;
+        if (item == Items.porkchop) return OrdinaryFood.PORK;
+        if (item == Items.cooked_porkchop) return OrdinaryFood.COOKED_PORK;
+        if (item == Items.chicken) return OrdinaryFood.CHICKEN;
+        if (item == Items.cooked_chicken) return OrdinaryFood.COOKED_CHICKEN;
+        if (item == EarlyContent.LAMB) return OrdinaryFood.LAMB;
+        if (item == EarlyContent.COOKED_LAMB) return OrdinaryFood.COOKED_LAMB;
+        if (item == EarlyContent.ORANGE) return OrdinaryFood.ORANGE;
+        if (item == EarlyContent.BANANA) return OrdinaryFood.BANANA;
+        return null;
+    }
+
+    public static FoodDefinition definition(Item item) {
+        OrdinaryFood food = profile(item);
+        return food == null ? null : food.definition();
     }
 
     public static void start(EntityPlayer player, ItemStack stack) {
@@ -74,7 +101,7 @@ public final class FoodUseBridge {
         PlayerState owner = PlayerStateModule.get(player);
         State current = OrdinaryFood.current(owner, player.capabilities.isCreativeMode);
         if (current == null) return;
-        OrdinaryFood food = stack.getItem() == Items.apple ? OrdinaryFood.RED_APPLE : OrdinaryFood.BREAD;
+        OrdinaryFood food = profile(stack.getItem());
         FoodUseDefinition definition = food.bind(stack.getMaxStackSize());
         HeldStack held = new HeldStack(
             player.getUniqueID()
@@ -85,9 +112,18 @@ public final class FoodUseBridge {
             definition.getItemId(),
             stack.getItemDamage() + "/" + Objects.hashCode(stack.getTagCompound()),
             stack.stackSize);
-        Session session = FoodUseRules.begin(definition, held, current, context(player))
-            .getSession();
-        if (session == null) return;
+        FoodUseRules.BeginResult start = FoodUseRules.begin(definition, held, current, context(player));
+        Session session = start.getSession();
+        if (session == null) {
+            if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null
+                && owner.allowFoodHint(player.worldObj.getTotalWorldTime())) {
+                player.addChatMessage(
+                    new ChatComponentTranslation(
+                        "mne.food." + start.getReason()
+                            .name()));
+            }
+            return;
+        }
         FoodUseBridge meal = new FoodUseBridge(player, stack, owner, held, session);
         // Forge Start may cancel the use, change the duration or replace the held stack.
         player.setItemInUse(stack, duration);
@@ -161,20 +197,20 @@ public final class FoodUseBridge {
         return current != null && session.canFinish(held, current, context(player));
     }
 
-    public static void finish(EntityPlayer player, ItemStack stack) {
-        if (player.worldObj.isRemote) return;
+    public static ItemStack finish(EntityPlayer player, ItemStack stack) {
+        if (player.worldObj.isRemote) return stack;
         Access access = (Access) player;
         FoodUseBridge meal = access.mitenewera$meal();
-        if (meal == null || !meal.uses(stack) || !access.mitenewera$using(stack, 0)) return;
+        if (meal == null || !meal.uses(stack) || !access.mitenewera$using(stack, 0)) return stack;
         // Detach before any observable side effects, including inventory, snapshot and effect callbacks.
         access.mitenewera$meal(null);
-        if (!meal.matches(player)) return;
+        if (!meal.matches(player)) return stack;
         PlayerState owner = meal.owner;
         State current = OrdinaryFood.current(owner, player.capabilities.isCreativeMode);
-        if (current == null) return;
+        if (current == null) return stack;
         Completion completed = meal.session.finish(meal.held, current, context(player))
             .getCompletion();
-        if (completed == null || !meal.matches(player)) return;
+        if (completed == null || !meal.matches(player)) return stack;
 
         boolean hadEnergy = owner.hasFoodEnergy();
         stack.stackSize -= completed.getConsumedCount();
@@ -189,5 +225,13 @@ public final class FoodUseBridge {
             Potion potion = effect.getKind() == EffectKind.CONFUSION ? Potion.confusion : Potion.poison;
             player.addPotionEffect(new PotionEffect(potion.id, effect.getDuration(), effect.getAmplifier()));
         }
+        if (stack.getItem() == Items.chicken && player.worldObj.rand.nextFloat() < .3f)
+            player.addPotionEffect(new PotionEffect(Potion.poison.id, 400, 0));
+        if (completed.getReturnedItemId() != null) {
+            ItemStack bowl = new ItemStack(Items.bowl);
+            if (stack.stackSize == 0) return bowl;
+            if (!player.inventory.addItemStackToInventory(bowl)) player.dropPlayerItemWithRandomChoice(bowl, false);
+        }
+        return stack;
     }
 }

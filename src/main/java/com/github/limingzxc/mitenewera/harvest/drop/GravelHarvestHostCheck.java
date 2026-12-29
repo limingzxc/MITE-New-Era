@@ -24,14 +24,14 @@ import net.minecraftforge.event.world.BlockEvent.BreakEvent;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
 
 import com.github.limingzxc.mitenewera.content.R196ContentItems;
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** Disposable server fixture. Only the isolated player's RNG is scripted. */
-public final class GravelHarvestHostCheck implements HostRuleCheck {
+public final class GravelHarvestHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     private static final int X = 56;
     private static final int Y = 240;

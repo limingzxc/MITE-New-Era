@@ -10,6 +10,12 @@ import java.util.Map;
 public final class HostRuleTestRunner {
 
     private static final Map<String, HostRuleCheck> CHECKS = new LinkedHashMap<>();
+    private static final ThreadLocal<Boolean> ALTERNATE_RULES = new ThreadLocal<>();
+
+    /** Legacy rule-off scenarios are reachable only inside the marked fixture on its own server thread. */
+    public static boolean testingAlternateRules() {
+        return Boolean.TRUE.equals(ALTERNATE_RULES.get());
+    }
 
     private HostRuleTestRunner() {}
 
@@ -37,14 +43,22 @@ public final class HostRuleTestRunner {
     public static Report runChecks(List<HostRuleCheck> checks, HostTestContext context) {
         List<Result> results = new ArrayList<>();
         for (HostRuleCheck check : checks) {
+            Boolean previous = ALTERNATE_RULES.get();
             try {
+                if (check instanceof AlternateRules) ALTERNATE_RULES.set(true);
                 check.verify(context);
                 results.add(new Result(check.id(), null));
             } catch (Exception | AssertionError | LinkageError failure) {
                 results.add(new Result(check.id(), failure));
+            } finally {
+                if (previous == null) ALTERNATE_RULES.remove();
+                else ALTERNATE_RULES.set(previous);
             }
         }
         return new Report(results);
+    }
+
+    public interface AlternateRules extends HostRuleCheck {
     }
 
     public static final class Report {

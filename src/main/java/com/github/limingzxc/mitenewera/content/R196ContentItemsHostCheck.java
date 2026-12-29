@@ -39,8 +39,9 @@ public final class R196ContentItemsHostCheck implements HostRuleCheck {
         require(GameRegistry.findItem(MiteNewEra.MODID, "red_apple") == null, "Unresolved apple item was registered");
         require(GameRegistry.findItem(MiteNewEra.MODID, "bread") == null, "Unresolved bread item was registered");
         require(
-            GameRegistry.findItem(MiteNewEra.MODID, "copper_pickaxe") == null,
-            "Tool registered outside this slice");
+            GameRegistry.findItem(MiteNewEra.MODID, "copper_pickaxe") == EarlyContent.PICK && EarlyContent.PICK != ingot
+                && EarlyContent.PICK != nugget,
+            "C01-06 tool must have its own registration outside the ordinary material map");
     }
 
     private static void verifyMaterial(String name, Item item, int limit) throws Exception {

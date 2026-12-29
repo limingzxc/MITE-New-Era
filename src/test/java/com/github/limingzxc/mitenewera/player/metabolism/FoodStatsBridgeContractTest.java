@@ -8,10 +8,12 @@ import org.junit.Test;
 public class FoodStatsBridgeContractTest {
 
     @Test
-    public void bridgeIsDisabledUnlessExplicitlyEnabled() {
+    public void ordinaryWorldUsesTheServerAuthorityAndExplicitControlStillWorks() {
         String previous = System.getProperty(FoodStatsBridge.ENABLE_PROPERTY);
         try {
             System.clearProperty(FoodStatsBridge.ENABLE_PROPERTY);
+            assertTrue(FoodStatsBridge.isEnabled());
+            System.setProperty(FoodStatsBridge.ENABLE_PROPERTY, "false");
             assertFalse(FoodStatsBridge.isEnabled());
             System.setProperty(FoodStatsBridge.ENABLE_PROPERTY, "true");
             assertTrue(FoodStatsBridge.isEnabled());

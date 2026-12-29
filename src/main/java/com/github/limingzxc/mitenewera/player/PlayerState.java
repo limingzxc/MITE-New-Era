@@ -27,6 +27,13 @@ public final class PlayerState implements IExtendedEntityProperties {
     private Entity owner;
     // Only a server snapshot can opt the local client into the food bridge. Never persisted or cloned.
     private boolean serverFoodEnergy;
+    private long lastFoodHint = Long.MIN_VALUE;
+
+    public boolean allowFoodHint(long tick) {
+        if (lastFoodHint != Long.MIN_VALUE && tick >= lastFoodHint && tick - lastFoodHint < 40) return false;
+        lastFoodHint = tick;
+        return true;
+    }
 
     private int rawXp;
     private int satiation = INITIAL_CAPACITY;
@@ -315,6 +322,10 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     /** Dimension changes preserve everything. Death copies only contract fields. */
     public void copyForClone(PlayerState source, CloneKind kind) {
+        copyForClone(source, kind, false);
+    }
+
+    public void copyForClone(PlayerState source, CloneKind kind, boolean keepInventory) {
         if (source == null || kind == null) throw new IllegalArgumentException("Clone source and kind are required");
         preflightCloneSource(source);
         if (kind == CloneKind.DIMENSION_CHANGE) {
@@ -322,9 +333,7 @@ public final class PlayerState implements IExtendedEntityProperties {
             return;
         }
         // Be explicit even if another mod already touched the destination state.
-        // Full R196 death/respawn XP settlement belongs to E03; the opt-in
-        // progression bridge currently starts the respawn owner at zero.
-        rawXp = 0;
+        rawXp = ProgressionRules.respawnExperience(source.rawXp, keepInventory);
         satiation = INITIAL_CAPACITY;
         nutrition = INITIAL_CAPACITY;
         hunger = 0;

@@ -1,5 +1,6 @@
 package com.github.limingzxc.mitenewera.player.food;
 
+import java.util.Arrays;
 import java.util.Collections;
 
 import com.github.limingzxc.mitenewera.content.ContentCatalog;
@@ -14,14 +15,43 @@ import com.github.limingzxc.mitenewera.player.food.FoodUseRules.FoodUseDefinitio
 import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules.State;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
 
-/** Two host-only bindings. The unresolved C01 item candidates remain unavailable to other consumers. */
+/** Explicit item profiles. No unlisted food inherits a guessed nutrition value. */
 enum OrdinaryFood {
 
     RED_APPLE("red_apple"),
-    BREAD("bread");
+    BREAD("bread"),
+    DOUGH("dough", 6, 2, false, false, false, 0),
+    SEEDS("seeds", 1, 0, false, true, false, 0),
+    BEEF("beef", 5, 5, true, false, false, 0),
+    STEAK("cooked_beef", 10, 10, true, false, false, 0),
+    PORK("pork", 4, 4, true, false, false, 0),
+    COOKED_PORK("cooked_pork", 8, 8, true, false, false, 0),
+    CHICKEN("chicken", 3, 3, true, false, false, 0),
+    COOKED_CHICKEN("cooked_chicken", 6, 6, true, false, false, 0),
+    LAMB("lamb", 3, 3, true, false, false, 0),
+    COOKED_LAMB("cooked_lamb", 6, 6, true, false, false, 0),
+    STEW("mushroom_stew", 2, 4, false, false, false, 0),
+    ORANGE("orange", 2, 1, false, false, true, 1000),
+    BANANA("banana", 2, 1, false, false, true, 1000);
 
     private final FoodDefinition food;
     private final String itemId;
+
+    FoodDefinition definition() {
+        return food;
+    }
+
+    OrdinaryFood(String name, int satiation, int nutrition, boolean protein, boolean fat, boolean plants, int sugar) {
+        Evidence evidence = new Evidence(
+            Availability.ACTIVE,
+            ContentCatalog.RULESET_SCOPE,
+            Collections.singletonList("R196 mite-evaluated.json/items/" + name),
+            Collections.singletonList("SURV-009/010/011"),
+            Collections.emptyList(),
+            Collections.singletonList("B04-10: nominal food points and sugar units"));
+        food = new FoodDefinition("food:" + name, evidence, satiation, nutrition, sugar, protein, fat, plants);
+        itemId = "item:host_" + name;
+    }
 
     OrdinaryFood(String name) {
         food = R196MinimalContent.create()
@@ -37,15 +67,25 @@ enum OrdinaryFood {
                 .getSourceRefs(),
             Collections.singletonList("SURV-009/010/011"),
             Collections.emptyList(),
-            Collections.singletonList("B04-09: host stack limit, no material binding, no container"));
+            Collections.singletonList("B04: host stack limit, ordinary food binding"));
         ItemDefinition item = new ItemDefinition(itemId, evidence, hostLimit, Collections.emptyList(), food.getId());
         ContentCatalog binding = new ContentCatalog(
-            R196MinimalContent.VERSION + "/B04-09",
+            R196MinimalContent.VERSION + "/B04-10",
             Collections.emptyList(),
             Collections.emptyList(),
             Collections.singletonList(food),
-            Collections.singletonList(item));
-        return new FoodUseDefinition(binding, itemId, false, false, true, false, false, null);
+            this == STEW
+                ? Arrays.asList(item, new ItemDefinition("item:bowl", evidence, 16, Collections.emptyList(), null))
+                : Collections.singletonList(item));
+        return new FoodUseDefinition(
+            binding,
+            itemId,
+            false,
+            food.hasProtein(),
+            !food.hasProtein(),
+            false,
+            this == SEEDS,
+            this == STEW ? "item:bowl" : null);
     }
 
     static FoodUseRules.State current(PlayerState owner, boolean creative) {

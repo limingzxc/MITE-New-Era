@@ -23,6 +23,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 
+import com.github.limingzxc.mitenewera.content.EarlyContent;
 import com.github.limingzxc.mitenewera.network.PlayerStateSyncMessage;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
@@ -54,6 +55,7 @@ public final class OrdinaryFoodHostCheck implements HostRuleCheck {
         String previous = System.getProperty(FoodStatsBridge.ENABLE_PROPERTY);
         try {
             fixture.restoreEnergy();
+            fixture.earlyMeals();
             fixture.boundaries();
             fixture.interruptions();
             fixture.underwater((WorldServer) context.getWorld());
@@ -160,6 +162,71 @@ public final class OrdinaryFoodHostCheck implements HostRuleCheck {
             snapshots = finishes = useTicks = 0;
             fillAtLastTick = cancelStart = cancelTick = false;
             return stack;
+        }
+
+        private void earlyMeals() {
+            for (Item item : new Item[] { EarlyContent.LAMB, EarlyContent.COOKED_LAMB }) {
+                prepare(item, 1, 0, 0);
+                click(true);
+                update(32);
+                int expected = item == EarlyContent.LAMB ? 3 : 6;
+                require(
+                    player.getHeldItem() == null && state.getSatiation() == expected
+                        && state.getNutrition() == expected
+                        && state.getProtein() == 968 + 8000 * expected,
+                    "Lamb chop meal");
+            }
+            ItemStack seeds = prepare(Items.wheat_seeds, 2, 0, 0);
+            click(true);
+            update(31);
+            require(seeds.stackSize == 2 && state.getSatiation() == 0, "Seed consumed before use completed");
+            update(1);
+            require(
+                seeds.stackSize == 1 && state.getSatiation() == 1
+                    && state.getNutrition() == 0
+                    && state.getEssentialFat() == 3968
+                    && finishes == 1,
+                "Seed must grant one supplement");
+            ItemStack beef = prepare(Items.beef, 2, 0, 0);
+            click(true);
+            update(32);
+            require(
+                beef.stackSize == 1 && state.getSatiation() == 5
+                    && state.getNutrition() == 5
+                    && state.getProtein() == 40968,
+                "Raw beef nutrition");
+            prepare(Items.cooked_beef, 1, 0, 0);
+            click(true);
+            update(32);
+            require(
+                player.getHeldItem() == null && state.getSatiation() == 6
+                    && state.getNutrition() == 6
+                    && state.getProtein() == 80968,
+                "Steak supplements must use nominal nutrition");
+            ItemStack soup = prepare(Items.mushroom_stew, 2, 0, 0);
+            player.inventory.setInventorySlotContents(1, null);
+            click(true);
+            update(32);
+            require(
+                soup.stackSize == 1 && player.getHeldItem() == soup
+                    && state.getSatiation() == 2
+                    && state.getNutrition() == 4
+                    && player.inventory.getStackInSlot(1) != null
+                    && player.inventory.getStackInSlot(1)
+                        .getItem() == Items.bowl
+                    && player.inventory.getStackInSlot(1).stackSize == 1,
+                "Stacked stew must return exactly one bowl");
+            require(
+                soup.onFoodEaten(player.worldObj, player) == soup && soup.stackSize == 1
+                    && player.inventory.getStackInSlot(1).stackSize == 1,
+                "Duplicate finish returned a bowl");
+            click(true);
+            update(32);
+            require(
+                player.getHeldItem() != null && player.getHeldItem()
+                    .getItem() == Items.bowl && player.getHeldItem().stackSize == 1 && finishes == 2,
+                "Last soup must become the second bowl");
+            player.inventory.setInventorySlotContents(1, null);
         }
 
         private void click(boolean expected) {

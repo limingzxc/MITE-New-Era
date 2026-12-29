@@ -20,12 +20,12 @@ import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.SaveHandler;
 
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
 /** Real Entity and SaveHandler boundaries on isolated players and an owned temporary save directory. */
-public final class PlayerStateLoadHostCheck implements HostRuleCheck {
+public final class PlayerStateLoadHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     private static final String BRIDGE_PROPERTY = "mitenewera.enableProgressionBridge";
 
