@@ -99,9 +99,7 @@ public final class FirstPickHostCheck implements HostRuleCheck {
             require(p.getHeldItem() == null, "Expected empty hotbar slot");
             require(!f.manager.tryHarvestBlock(f.x, f.y, f.z), "Hand removed log");
             select(EarlyContent.HATCHET);
-            require(
-                harvest() && f.spawned == 1 && f.drop.getItem() == log,
-                "No real log drop");
+            require(harvest() && f.spawned == 1 && f.drop.getItem() == log, "No real log drop");
             require(
                 p.getHeldItem()
                     .getItemDamage() == 160,
@@ -128,10 +126,10 @@ public final class FirstPickHostCheck implements HostRuleCheck {
                 "Flint bench allowed a copper pick");
             for (int i = 0; i < matrix.getSizeInventory(); i++) {
                 if (matrix.getStackInSlot(i) != null) p.openContainer.slotClick(i + 1, 0, 1, p);
-                require(matrix.getStackInSlot(i)==null,"Could not recover input");
+                require(matrix.getStackInSlot(i) == null, "Could not recover input");
             }
-            require(f.count(ingot)==4 && f.count(EarlyContent.PICK)==0,"Wrong bench consumed metal");
-            if(f.count(plank)<3) cutPlanks();
+            require(f.count(ingot) == 4 && f.count(EarlyContent.PICK) == 0, "Wrong bench consumed metal");
+            if (f.count(plank) < 3) cutPlanks();
             craft(319, bench, 1, ingot, Items.leather, null, Items.stick, plank);
             placeBench(2, 4);
             craft(448, Items.stick, 4, plank, null, null, plank);
@@ -143,9 +141,7 @@ public final class FirstPickHostCheck implements HostRuleCheck {
             require(pick.getMaxDamage() == 4800 && pick.getItemDamage() == 0, "First pick quality");
             f.block(Blocks.coal_ore, 0);
             require(
-                harvest() && f.spawned == 1
-                    && f.drop.getItem() == Items.coal
-                    && pick.getItemDamage() == 120,
+                harvest() && f.spawned == 1 && f.drop.getItem() == Items.coal && pick.getItemDamage() == 120,
                 "First coal and wear");
             collectDrops();
             f.block(EarlyContent.COPPER_ORE, 0);
@@ -161,7 +157,7 @@ public final class FirstPickHostCheck implements HostRuleCheck {
                 ore.tryPlaceItemIntoWorld(p, f.world, f.x, f.y - 1, f.z, 1, .5f, 1, .5f)
                     && f.world.getBlockMetadata(f.x, f.y, f.z) == 1,
                 "Placed ore lost provenance");
-            require(ore.stackSize==0, "Placed ore not consumed");
+            require(ore.stackSize == 0, "Placed ore not consumed");
             f.equip(null);
             select(EarlyContent.PICK);
             int selected = p.inventory.currentItem;
@@ -195,19 +191,20 @@ public final class FirstPickHostCheck implements HostRuleCheck {
         }
 
         void collectDrops() {
-            for(net.minecraft.entity.item.EntityItem entity:f.drops) {
-                entity.delayBeforeCanPickup=0;
+            for (net.minecraft.entity.item.EntityItem entity : f.drops) {
+                entity.delayBeforeCanPickup = 0;
                 entity.onCollideWithPlayer(p);
-                require(entity.isDead,"Pickup failed for "+entity.getEntityItem());
+                require(entity.isDead, "Pickup failed for " + entity.getEntityItem());
             }
             f.drops.clear();
         }
 
         void closeBench() {
-            if(p.openContainer==p.inventoryContainer) return;
-            for(int i=0;i<matrix().getSizeInventory();i++) require(matrix().getStackInSlot(i)==null,"Closing with inputs");
+            if (p.openContainer == p.inventoryContainer) return;
+            for (int i = 0; i < matrix().getSizeInventory(); i++)
+                require(matrix().getStackInSlot(i) == null, "Closing with inputs");
             p.openContainer.onContainerClosed(p);
-            p.openContainer=p.inventoryContainer;
+            p.openContainer = p.inventoryContainer;
         }
 
         void emptyHand() {
@@ -245,7 +242,7 @@ public final class FirstPickHostCheck implements HostRuleCheck {
         }
 
         void openBench(int dx) {
-            require(p.openContainer==p.inventoryContainer, "Another window is still open");
+            require(p.openContainer == p.inventoryContainer, "Another window is still open");
             p.openContainer = new ToolBench.Menu(p.inventory, f.world, f.x + dx, f.y, f.z);
             require(p.openContainer.canInteractWith(p), "Cannot interact with bench");
         }
@@ -269,9 +266,9 @@ public final class FirstPickHostCheck implements HostRuleCheck {
         void layOut(int index, Item... inputs) {
             Container menu = p.openContainer;
             InventoryCrafting matrix = matrix();
-            require(p.inventory.getItemStack()==null,"Cursor occupied");
-            for(int i=0;i<matrix.getSizeInventory();i++)
-                require(matrix.getStackInSlot(i)==null,"Unexpected prior ingredient");
+            require(p.inventory.getItemStack() == null, "Cursor occupied");
+            for (int i = 0; i < matrix.getSizeInventory(); i++)
+                require(matrix.getStackInSlot(i) == null, "Unexpected prior ingredient");
             for (int i = 0; i < inputs.length; i++) {
                 if (inputs[i] == null) continue;
                 int slot = -1;
@@ -281,21 +278,25 @@ public final class FirstPickHostCheck implements HostRuleCheck {
                         break;
                     }
                 require(slot >= 0, "Missing input for " + index + " slot " + i);
-                int source=menu.getSlotFromInventory(p.inventory,slot).slotNumber;
-                int before=f.count(inputs[i]);
-                menu.slotClick(source,0,0,p);
-                menu.slotClick(i+1,1,0,p);
-                if(p.inventory.getItemStack()!=null) menu.slotClick(source,0,0,p);
-                ItemStack placed=matrix.getStackInSlot(i);
-                require(placed!=null && placed.getItem()==inputs[i] && placed.stackSize==1 &&
-                    p.inventory.getItemStack()==null && f.count(inputs[i])==before-1,"Input count "+index+" slot "+i);
+                int source = menu.getSlotFromInventory(p.inventory, slot).slotNumber;
+                int before = f.count(inputs[i]);
+                menu.slotClick(source, 0, 0, p);
+                menu.slotClick(i + 1, 1, 0, p);
+                if (p.inventory.getItemStack() != null) menu.slotClick(source, 0, 0, p);
+                ItemStack placed = matrix.getStackInSlot(i);
+                require(
+                    placed != null && placed.getItem() == inputs[i]
+                        && placed.stackSize == 1
+                        && p.inventory.getItemStack() == null
+                        && f.count(inputs[i]) == before - 1,
+                    "Input count " + index + " slot " + i);
             }
         }
 
         void craft(int index, Item expected, int amount, Item... inputs) {
             Container menu = p.openContainer;
             InventoryCrafting matrix = matrix();
-            layOut(index,inputs);
+            layOut(index, inputs);
             int before = f.count(expected);
             require(
                 menu.getSlot(0)
