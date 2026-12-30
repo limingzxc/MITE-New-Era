@@ -2,9 +2,12 @@ package com.github.limingzxc.mitenewera.player.metabolism;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.EnumDifficulty;
 
+import com.github.limingzxc.mitenewera.core.LaunchMode;
+import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules.HungerStep;
@@ -77,6 +80,11 @@ public final class FoodStatsBridge {
                     .isMalnourished());
         }
 
+        int beforeSatiation = state.getSatiation();
+        int beforeNutrition = state.getNutrition();
+        boolean beforeEnergy = state.hasFoodEnergy();
+        boolean beforeMalnourished = state.getLongTermNutritionState()
+            .isMalnourished();
         Update nutrition = state.advanceNutritionUpdate(creative);
         FoodMetabolismRules.Water water = readWaterLevel(player);
         FoodMetabolismRules.Rain rain = readRainExposure(player);
@@ -134,6 +142,14 @@ public final class FoodStatsBridge {
             recovery.getHealProgress(),
             recovery.getStarveProgress());
         projectVanillaFields(state, fields);
+
+        // The immediate empty/available transition already publishes its own snapshot.
+        if (LaunchMode.survival() && beforeEnergy == state.hasFoodEnergy()
+            && player instanceof EntityPlayerMP
+            && ((EntityPlayerMP) player).playerNetServerHandler != null
+            && (beforeSatiation != state.getSatiation() || beforeNutrition != state.getNutrition()
+                || beforeMalnourished != nutrition.isMalnourished()))
+            PlayerStateNetwork.sendTo((EntityPlayerMP) player, state);
 
         if (recovery.getHealingRequest() > 0) {
             player.heal((float) recovery.getHealingRequest());

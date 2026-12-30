@@ -9,9 +9,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.github.limingzxc.mitenewera.core.LaunchMode;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.player.action.MovementEnergy;
+import com.github.limingzxc.mitenewera.player.action.MovementEnergyRules;
 
 /** SURV-024. Both sprint starts and continued sprinting use this one local food comparison. */
 @Mixin(EntityPlayerSP.class)
@@ -21,6 +23,7 @@ public abstract class MixinEntityPlayerSP_SprintEnergy {
     @Inject(method = "<init>", at = @At("RETURN"), require = 1, allow = 1)
     private void mitenewera$awaitEnergySnapshot(CallbackInfo callback) {
         EntityPlayerSP player = (EntityPlayerSP) (Object) this;
+        if (LaunchMode.survival()) return;
         if (MovementEnergy.of(player) == MovementEnergy.AVAILABLE) {
             PlayerState state = PlayerStateModule.get(player);
             state.setFoodState(
@@ -39,6 +42,12 @@ public abstract class MixinEntityPlayerSP_SprintEnergy {
         require = 1,
         allow = 1)
     private int mitenewera$sprintFood(FoodStats food) {
+        if (LaunchMode.survival()) {
+            EntityPlayerSP local = (EntityPlayerSP) (Object) this;
+            if (!MovementEnergyRules.enabled(local)) return food.getFoodLevel();
+            return PlayerStateModule.get(local)
+                .hasFoodEnergy() ? 7 : 0;
+        }
         MovementEnergy energy = MovementEnergy.of((EntityPlayerSP) (Object) this);
         if (energy == MovementEnergy.VANILLA) return food.getFoodLevel();
         EntityPlayerSP player = (EntityPlayerSP) (Object) this;

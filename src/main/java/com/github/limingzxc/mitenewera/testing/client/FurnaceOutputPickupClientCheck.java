@@ -23,6 +23,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 
 import com.github.limingzxc.mitenewera.content.R196ContentItems;
+import com.github.limingzxc.mitenewera.core.LaunchMode;
 import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.relauncher.Side;
@@ -67,29 +68,19 @@ public final class FurnaceOutputPickupClientCheck {
             verifyPickup(player, 3, 5, 1, 6, 2);
             verifyPickup(player, 7, 5, 1, 8, 4);
             verifyPickup(player, 8, 3, 0, 8, 3);
-            // The ordinary client smoke runs without the camp profile.
+            // Neither smoke test starts a camp world. Survival still owns the timed crafting grid.
             verifyNativeSmelting(new ItemStack(Blocks.sand), new ItemStack(Blocks.glass));
             verifyNativeSmelting(new ItemStack(Blocks.sand, 1, 1), new ItemStack(Blocks.glass));
             verifyNativeSmelting(new ItemStack(Items.clay_ball), new ItemStack(Items.brick));
             for (int wood = 0; wood <= 5; wood++) {
                 player.inventoryContainer.getSlot(1)
                     .putStack(new ItemStack(wood < 4 ? Blocks.log : Blocks.log2, 1, wood % 4));
-                require(
-                    ItemStack.areItemStacksEqual(
-                        player.inventoryContainer.getSlot(0)
-                            .getStack(),
-                        new ItemStack(Blocks.planks, 4, wood)),
-                    "Ordinary client lost native plank recipe " + wood);
+                verifyWoodResult(player, new ItemStack(Blocks.planks, 4, wood), wood);
                 player.inventoryContainer.getSlot(1)
                     .putStack(new ItemStack(Blocks.planks, 1, wood));
                 player.inventoryContainer.getSlot(3)
                     .putStack(new ItemStack(Blocks.planks));
-                require(
-                    ItemStack.areItemStacksEqual(
-                        player.inventoryContainer.getSlot(0)
-                            .getStack(),
-                        new ItemStack(Items.stick, 4)),
-                    "Ordinary client lost stick recipe " + wood);
+                verifyWoodResult(player, new ItemStack(Items.stick, 4), wood);
                 player.inventoryContainer.getSlot(3)
                     .putStack(null);
             }
@@ -101,6 +92,18 @@ public final class FurnaceOutputPickupClientCheck {
             minecraft.theWorld == activeWorld && minecraft.thePlayer == activePlayer,
             "Prediction fixture changed Minecraft's active world or player");
         require(!network.isChannelOpen(), "Prediction fixture unexpectedly opened a network connection");
+    }
+
+    private static void verifyWoodResult(EntityPlayer player, ItemStack nativeResult, int wood) {
+        ItemStack actual = player.inventoryContainer.getSlot(0)
+            .getStack();
+        if (LaunchMode.survival()) {
+            require(actual == null, "Instant survival crafting bypass for " + nativeResult + " wood " + wood);
+        } else {
+            require(
+                ItemStack.areItemStacksEqual(actual, nativeResult),
+                "Lost native recipe for " + nativeResult + " wood " + wood);
+        }
     }
 
     private static void verifyNativeSmelting(ItemStack input, ItemStack output) {

@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
+import com.github.limingzxc.mitenewera.player.metabolism.FoodMetabolismRules;
 import com.github.limingzxc.mitenewera.player.nutrition.LongTermNutritionRules;
 import com.github.limingzxc.mitenewera.player.progression.DeathExperience;
 import com.github.limingzxc.mitenewera.player.progression.ProgressionRules;
@@ -19,6 +20,7 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public static final String PROPERTY_KEY = "mitenewera.player_state";
     public static final String NBT_KEY = "mitenewera.player_state";
+    public static final String MOVEMENT_BRIDGE_KEY = "movementFoodBridge";
     public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final int INITIAL_CAPACITY = 6;
     public static final int NUTRIENT_CAPACITY = LongTermNutritionRules.NUTRIENT_CAPACITY;
@@ -29,6 +31,16 @@ public final class PlayerState implements IExtendedEntityProperties {
     // Local entity lifetime only. A save, clone or provisional sprint gate cannot confirm a network snapshot.
     private boolean clientSnapshotReceived;
     private DeathExperience death;
+    // Only a server snapshot can opt the local client into the food bridge. Never persisted or cloned.
+    private boolean serverFoodEnergy;
+    private long lastFoodHint = Long.MIN_VALUE;
+
+    public boolean allowFoodHint(long tick) {
+        if (lastFoodHint != Long.MIN_VALUE && tick >= lastFoodHint && tick - lastFoodHint < 40) return false;
+        lastFoodHint = tick;
+        return true;
+    }
+
     private int rawXp;
     private int satiation = INITIAL_CAPACITY;
     private int nutrition = INITIAL_CAPACITY;
@@ -168,6 +180,20 @@ public final class PlayerState implements IExtendedEntityProperties {
         return nutrition;
     }
 
+    public boolean usesServerFoodEnergy() {
+        return serverFoodEnergy;
+    }
+
+    public void applySnapshot(NBTTagCompound snapshot) {
+        applyClientSnapshot(snapshot);
+    }
+
+    /** Uses the distinct S+N energy predicate, not the satiation-only hungry predicate. */
+    public boolean hasFoodEnergy() {
+        requirePersistenceSafe();
+        return FoodMetabolismRules.hasFoodEnergy(satiation, nutrition);
+    }
+
     public float getHunger() {
         return hunger;
     }
@@ -272,6 +298,7 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     public void applyClientSnapshot(NBTTagCompound tag) {
         readFromNBT(tag);
+        serverFoodEnergy = tag.getBoolean(MOVEMENT_BRIDGE_KEY);
         clientSnapshotReceived = true;
     }
 
@@ -345,6 +372,10 @@ public final class PlayerState implements IExtendedEntityProperties {
 
     /** Dimension changes preserve everything. Death copies only contract fields. */
     public void copyForClone(PlayerState source, CloneKind kind) {
+        copyForClone(source, kind, false);
+    }
+
+    public void copyForClone(PlayerState source, CloneKind kind, boolean keepInventory) {
         if (source == null || kind == null) throw new IllegalArgumentException("Clone source and kind are required");
         preflightCloneSource(source);
         death = null;
@@ -353,7 +384,8 @@ public final class PlayerState implements IExtendedEntityProperties {
             return;
         }
         // A direct Forge clone or an older save may have no committed death record.
-        rawXp = DeathExperience.respawnXp(source.death == null ? source.rawXp : source.death.deathXp());
+        rawXp = ProgressionRules
+            .respawnExperience(source.death == null ? source.rawXp : source.death.deathXp(), keepInventory);
         satiation = INITIAL_CAPACITY;
         nutrition = INITIAL_CAPACITY;
         hunger = 0;
@@ -377,12 +409,14 @@ public final class PlayerState implements IExtendedEntityProperties {
             || !Float.isFinite(starveProgress)) {
             throw new IllegalArgumentException("Food progress values must be finite");
         }
+        boolean previousFoodEnergy = hasFoodEnergy();
         this.satiation = satiation;
         this.nutrition = nutrition;
         this.hunger = hunger;
         this.nutritionOnlyHunger = nutritionOnlyHunger;
         this.healProgress = healProgress;
         this.starveProgress = starveProgress;
+        PlayerStateModule.syncIfFoodEnergyChanged(this, previousFoodEnergy);
     }
 
     public void setLongTermNutrition(int protein, int essentialFat, int phytonutrients) {

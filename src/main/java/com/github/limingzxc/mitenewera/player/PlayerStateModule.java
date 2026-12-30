@@ -11,6 +11,7 @@ import net.minecraftforge.event.entity.EntityEvent.EntityConstructing;
 import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 
 import com.github.limingzxc.mitenewera.MiteNewEra;
+import com.github.limingzxc.mitenewera.core.LaunchMode;
 import com.github.limingzxc.mitenewera.item.HighDurabilityHostCheck;
 import com.github.limingzxc.mitenewera.network.PlayerStateNetwork;
 import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridge;
@@ -80,6 +81,19 @@ public final class PlayerStateModule {
         LAST_FOOD.clear();
     }
 
+    /** Send a fresh authority snapshot only when the client's energy gate changes. */
+    static void syncIfFoodEnergyChanged(PlayerState state, boolean previouslyAvailable) {
+        if (previouslyAvailable == state.hasFoodEnergy() || !(state.getOwner() instanceof EntityPlayerMP)
+            || !FoodStatsBridge.isEnabled()) return;
+        EntityPlayerMP player = (EntityPlayerMP) state.getOwner();
+        if (player.worldObj == null || player.worldObj.isRemote || get(player) != state) return;
+        if (!state.hasFoodEnergy() && !player.capabilities.allowFlying && player.isSprinting()) {
+            player.setSprinting(false);
+        }
+        if (player.playerNetServerHandler != null && PlayerStateNetwork.sendTo(player, state) && LaunchMode.trial())
+            LAST_FOOD.put(player, new FoodSnapshot(state, player.worldObj.getTotalWorldTime()));
+    }
+
     /** Forge's ASM event wrapper reflectively invokes handlers from another package. */
     public static final class PlayerStateEvents {
 
@@ -98,9 +112,12 @@ public final class PlayerStateModule {
             if (oldState != null && newState != null) {
                 newState.copyForClone(
                     oldState,
-                    event.wasDeath ? PlayerState.CloneKind.DEATH : PlayerState.CloneKind.DIMENSION_CHANGE);
+                    event.wasDeath ? PlayerState.CloneKind.DEATH : PlayerState.CloneKind.DIMENSION_CHANGE,
+                    event.wasDeath && event.original.worldObj.getGameRules()
+                        .getGameRuleBooleanValue("keepInventory"));
                 if (ProgressionBridge.isEnabled()) {
                     ProgressionBridge.projectVanillaFields(event.entityPlayer, newState);
+                    if (event.wasDeath) event.entityPlayer.setHealth(event.entityPlayer.getHealth());
                 }
                 syncIfServerPlayer(event.entityPlayer);
             }
@@ -135,7 +152,9 @@ public final class PlayerStateModule {
         /** Publish HUD changes and action costs without sending a full NBT packet for each basal tick. */
         @SubscribeEvent
         public void onFoodChanged(PlayerTickEvent event) {
-            if (event.phase != Phase.END || !FoodStatsBridge.isEnabled() || !(event.player instanceof EntityPlayerMP)) {
+            if (LaunchMode.survival() || event.phase != Phase.END
+                || !FoodStatsBridge.isEnabled()
+                || !(event.player instanceof EntityPlayerMP)) {
                 return;
             }
             EntityPlayerMP player = (EntityPlayerMP) event.player;

@@ -17,6 +17,7 @@ import net.minecraft.world.WorldSettings.GameType;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 
+import com.github.limingzxc.mitenewera.core.LaunchMode;
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
@@ -182,6 +183,14 @@ public final class HarvestHostCheck implements HostRuleCheck {
                 + wood
                 + ", removed "
                 + removed);
+        if (LaunchMode.survival()) {
+            // The live survival manager owns START, including the rejection hint, after Forge's event.
+            manager.onBlockClicked(x, y, z, 1);
+            manager.uncheckedTryHarvestBlock(x, y, z);
+            require(world.getBlock(x, y, z) == Blocks.log, "Bare hand must not take a log");
+            world.setBlockToAir(x, y, z);
+            return;
+        }
         require(
             ForgeEventFactory.onPlayerInteract(player, Action.LEFT_CLICK_BLOCK, x, y, z, 1, world)
                 .isCanceled(),

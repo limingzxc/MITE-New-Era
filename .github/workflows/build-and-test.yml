@@ -55,9 +55,7 @@ jobs:
 
       - name: Verify review tooling and documentation
         run: |
-          python3 scripts/test_review_tools.py -v
-          python3 scripts/test_verify_delivery.py -v
-          python3 scripts/test_run_pair.py -v
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
           python3 scripts/check_docs.py --check-anchors --report build/reports/docs/links.json
 
       - name: Check runtime-test prerequisites
@@ -76,6 +74,8 @@ jobs:
         run: |
           python3 scripts/verify_delivery.py server-dev --timeout 300
           python3 scripts/verify_delivery.py server-obf --timeout 600
+          python3 scripts/verify_delivery.py survival-server-dev --timeout 300
+          python3 scripts/verify_delivery.py survival-server-obf --timeout 600
           python3 scripts/verify_delivery.py generation-dev --timeout 600
           python3 scripts/verify_delivery.py generation-obf --timeout 600
           python3 scripts/verify_delivery.py mixin-failure --timeout 300
@@ -85,6 +85,8 @@ jobs:
         run: |
           xvfb-run -a python3 scripts/verify_delivery.py client-dev --timeout 600
           xvfb-run -a python3 scripts/verify_delivery.py client-obf --timeout 600
+          xvfb-run -a python3 scripts/verify_delivery.py survival-client-dev --timeout 600
+          xvfb-run -a python3 scripts/verify_delivery.py survival-client-obf --timeout 600
           xvfb-run -a python3 scripts/verify_delivery.py camp-obf --timeout 600
           ./gradlew --offline --no-configuration-cache -I scripts/pair_runtime.gradle pairRuntime
           xvfb-run -a python3 scripts/run_pair.py --timeout 300

@@ -11,6 +11,17 @@ public final class ProgressionRules {
 
     private ProgressionRules() {}
 
+    /** PC-020. Each respawn receives a fresh zero unless its previous life ended below level one. */
+    public static int respawnExperience(int rawXp, boolean keepInventory) {
+        if (rawXp < MIN_RAW_XP) throw new IllegalArgumentException("XP below minimum");
+        return keepInventory ? rawXp : Math.min(0, Math.max(MIN_RAW_XP, rawXp - xpRequiredForLevel(1)));
+    }
+
+    /** PC-021. No negative orbs and no dependence on vanilla's projected player level. */
+    public static int deathAward(int rawXp, boolean keepInventory) {
+        return keepInventory ? 0 : Math.max(0, rawXp / 3);
+    }
+
     /** Nonnegative cumulative level threshold; levels beyond the documented table use its sentinel. */
     public static int xpRequiredForLevel(int level) {
         if (level < 0) {

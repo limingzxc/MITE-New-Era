@@ -26,10 +26,13 @@ import org.lwjgl.opengl.Display;
 import com.github.limingzxc.mitenewera.MiteNewEra;
 import com.github.limingzxc.mitenewera.client.entity.GhoulRenderer;
 import com.github.limingzxc.mitenewera.client.hud.FoodHudClientCheck;
+import com.github.limingzxc.mitenewera.content.EarlyContent;
 import com.github.limingzxc.mitenewera.content.Metal;
 import com.github.limingzxc.mitenewera.content.R196ContentItems;
+import com.github.limingzxc.mitenewera.core.LaunchMode;
 import com.github.limingzxc.mitenewera.diagnostics.A01MixinDiagnostics;
 import com.github.limingzxc.mitenewera.entity.Ghoul;
+import com.github.limingzxc.mitenewera.harvest.drop.GravelHarvestClientCheck;
 import com.github.limingzxc.mitenewera.item.damage.CopperPickaxeItem;
 import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostRuleTestRunner;
@@ -106,27 +109,48 @@ public final class ClientStartupSmoke {
                         "mitenewera:" + presentation[1]);
                 }
                 FurnaceOutputPickupClientCheck.verify();
-                FoodHudClientCheck.verify();
-                verifyCopperTool();
-                verifyGhoulPresentation();
-                MiteNewEra.LOG.info("G03-01 GhoulRenderer, ModelBiped 64x32 and ghoul.png 64x32 verified");
-                verifyWorldGeneration();
-                verifyBench("trial_station", "crafting_table_top", "crafting_table_front", "crafting_table_side");
-                verifyBench("flint_bench", "crafting_table/flint/top", "crafting_table_front", "crafting_table_side");
-                if (Blocks.gravel.getItemDropped(2, new java.util.Random(0L), 3)
-                    != Item.getItemFromBlock(Blocks.gravel)) {
-                    throw new AssertionError("C04-02 client still uses the vanilla Fortune III flint lottery");
-                }
-                if (Items.flint.getItemStackLimit() != new Item().getItemStackLimit()
-                    || !Item.getItemFromBlock(Blocks.gravel)
+                if (LaunchMode.trial()) {
+                    FoodHudClientCheck.verify();
+                    verifyCopperTool();
+                    verifyGhoulPresentation();
+                    MiteNewEra.LOG.info("G03-01 GhoulRenderer, ModelBiped 64x32 and ghoul.png 64x32 verified");
+                    verifyWorldGeneration();
+                    verifyBench("trial_station", "crafting_table_top", "crafting_table_front", "crafting_table_side");
+                    verifyBench(
+                        "flint_bench",
+                        "crafting_table/flint/top",
+                        "crafting_table_front",
+                        "crafting_table_side");
+                    if (Blocks.gravel.getItemDropped(2, new java.util.Random(0L), 3)
+                        != Item.getItemFromBlock(Blocks.gravel)) {
+                        throw new AssertionError("C04-02 client still uses the vanilla Fortune III flint lottery");
+                    }
+                    if (Items.flint.getItemStackLimit() != new Item().getItemStackLimit()
+                        || !Item.getItemFromBlock(Blocks.gravel)
+                            .getHasSubtypes()
+                        || Item.getItemFromBlock(Blocks.gravel)
+                            .getMetadata(1) != 0
+                        || Item.getItemFromBlock(Blocks.gravel)
+                            .getMetadata(2) != 2
+                        || Blocks.gravel.damageDropped(1) != 0
+                        || Blocks.gravel.damageDropped(2) != 2) {
+                        throw new AssertionError("C01-05 client gravel metadata/flint stack contract differs");
+                    }
+                } else {
+                    verifySurvivalTools();
+                    PlayerEnergyMovementClientCheck.verify();
+                    GravelHarvestClientCheck.verify();
+                    CowHideClientCheck.verify();
+                    if (Items.flint.getItemStackLimit() != 16 || !Item.getItemFromBlock(Blocks.gravel)
                         .getHasSubtypes()
-                    || Item.getItemFromBlock(Blocks.gravel)
-                        .getMetadata(1) != 0
-                    || Item.getItemFromBlock(Blocks.gravel)
-                        .getMetadata(2) != 2
-                    || Blocks.gravel.damageDropped(1) != 0
-                    || Blocks.gravel.damageDropped(2) != 2) {
-                    throw new AssertionError("C01-05 client gravel metadata/flint stack contract differs");
+                        || Item.getItemFromBlock(Blocks.gravel)
+                            .getMetadata(1) != 0
+                        || Item.getItemFromBlock(Blocks.gravel)
+                            .getMetadata(2) != 2
+                        || Blocks.gravel.damageDropped(1) != 0
+                        || Blocks.gravel.damageDropped(2) != 2) {
+                        throw new AssertionError("C01-05 client gravel metadata/flint stack contract differs");
+                    }
                 }
             }
         };
@@ -203,8 +227,47 @@ public final class ClientStartupSmoke {
             verifyMaterialPresentation(R196ContentItems.requireItem(key + "_nugget"), domain + ":nuggets/" + key);
         }
         verifyMaterialPresentation(R196ContentItems.requireItem(key + "_chain"), "minecraft:chains/" + key);
-        String folder = "crafting_table/" + key;
-        verifyBench(key + "_bench", "crafting_table_top", folder + "/front", folder + "/side");
+        if (LaunchMode.trial()) {
+            String folder = "crafting_table/" + key;
+            verifyBench(key + "_bench", "crafting_table_top", folder + "/front", folder + "/side");
+        }
+    }
+
+    private static void verifySurvivalTools() {
+        Block bench = GameRegistry.findBlock(MiteNewEra.MODID, "tool_bench");
+        if (bench != EarlyContent.BENCH) throw new AssertionError("Missing survival tool bench");
+        TextureMap atlas = (TextureMap) Minecraft.getMinecraft()
+            .getTextureManager()
+            .getTexture(TextureMap.locationBlocksTexture);
+        for (int meta = 0; meta <= 4; meta++) {
+            ItemStack stack = new ItemStack(bench, 1, meta);
+            String key = "tile.mitenewera.tool_bench." + meta + ".name";
+            if (!key.equals(stack.getUnlocalizedName() + ".name") || !StatCollector.canTranslate(key)
+                || stack.getItem()
+                    .getMetadata(meta) != meta) {
+                throw new AssertionError("Missing bench subtype or translation: " + key);
+            }
+            for (int face = 0; face < 6; face++) {
+                IIcon expected = atlas
+                    .getAtlasSprite(face == 1 ? "minecraft:crafting_table_top" : "minecraft:crafting_table_front");
+                if (face == 0 || face == 3 || face == 5) {
+                    expected = meta == 4 ? Blocks.stained_hardened_clay.getIcon(face, 1)
+                        : Blocks.planks.getIcon(face, meta);
+                }
+                if (expected == null || bench.getIcon(face, meta) != expected
+                    || "missingno".equals(expected.getIconName()))
+                    throw new AssertionError("Missing survival bench texture: " + meta + " face " + face);
+            }
+        }
+        Item pick = GameRegistry.findItem(MiteNewEra.MODID, "copper_pickaxe");
+        if (pick != EarlyContent.PICK || !StatCollector.canTranslate(pick.getUnlocalizedName() + ".name")
+            || pick.getIconFromDamage(0) == null
+            || !"minecraft:iron_pickaxe".equals(
+                pick.getIconFromDamage(0)
+                    .getIconName())
+            || pick.getColorFromItemStack(new ItemStack(pick), 0) != 0xff9961) {
+            throw new AssertionError("Missing survival copper pickaxe name, sprite or tint");
+        }
     }
 
     private static void verifyBench(String name, String top, String front, String side) {

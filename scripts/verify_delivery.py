@@ -22,12 +22,16 @@ from xml.etree import ElementTree
 
 MODES = {
     "unit": (["test", "build"], "build/test-results/test", None),
-    "server-dev": (["-PhostTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
-    "server-obf": (["-PhostTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
+    "server-dev": (["-PtrialFixtures", "-PhostTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
+    "survival-server-dev": (["-PhostTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
+    "server-obf": (["-PtrialFixtures", "-PhostTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
+    "survival-server-obf": (["-PhostTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
     "generation-dev": (["-PhostTests", "-PgenerationTests", "runServer"], "build/test-results/host", "TEST-runServer.xml"),
     "generation-obf": (["-PhostTests", "-PgenerationTests", "runObfServer"], "build/test-results/host", "TEST-runObfServer.xml"),
-    "client-dev": (["-PclientSmoke", "runClient"], "build/test-results/client", "TEST-runClient.xml"),
-    "client-obf": (["-PclientSmoke", "runObfClient"], "build/test-results/client", "TEST-runObfClient.xml"),
+    "client-dev": (["-PtrialFixtures", "-PclientSmoke", "runClient"], "build/test-results/client", "TEST-runClient.xml"),
+    "survival-client-dev": (["-PclientSmoke", "runClient"], "build/test-results/client", "TEST-runClient.xml"),
+    "client-obf": (["-PtrialFixtures", "-PclientSmoke", "runObfClient"], "build/test-results/client", "TEST-runObfClient.xml"),
+    "survival-client-obf": (["-PclientSmoke", "runObfClient"], "build/test-results/client", "TEST-runObfClient.xml"),
     "camp-obf": (["-PcopperCamp", "-PcampSmoke", "runObfClient"], "build/test-results/camp", "TEST-runObfClient.xml"),
     "mixin-failure": (["-PhostTests", "-PhostTestsFailure", "runServer"],
                       "build/test-results/host", "TEST-runServer.xml"),
@@ -52,6 +56,31 @@ HOST_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-h
             "E02-01-isolated-combat", "E02-02-combat-costs", "E03-03-death-experience", "E04-03-trial-repair",
             "E04-04-copper-repair-adapter",
             "E04-07-copper-repair-claim", "E04-08-anvil-nbt"}
+
+
+SURVIVAL_IDS = {"A01-live-startup-probe", "A02-01-item-adapter", "A03-player-state-host",
+            "B01-02-progression-bridge", "C01-02-vanilla-repair-guard", "C01-03-copper-material-items", "F01-world-clock-host",
+            "A03-02-real-player-clone", "B03-02-nutrition-persistence",
+            "B07-foodstats-metabolism-bridge", "C03-02-harvest-host-adapter",
+            "B06-10-ground-movement",
+            "C04-02-gravel-harvest",
+            "G03-COW-HIDE",
+            "C05-01-ore-provenance",
+            "G03-01-sheep-hunt",
+            "A00-02-ordinary-world",
+            "F06-14-early-deposits",
+            "F01-02-rest-and-sleep",
+            "E02-01-early-combat",
+            "E03-01-respawn-awards",
+            "B06-11-survival-labor",
+            "F02-02-wheat-cycle",
+            "C03-03-timed-harvest",
+            "D03-02-survival-furnaces",
+            "D06-01-first-pick",
+            "D06-03-gather-to-pick",
+            "D02-02-live-crafting",
+            "A03-03-corrupt-player-state-load", "C02-01-furnace-output-pickup", "C01-04-gravel-material-items",
+            "C01-05-gravel-item-metadata", "B06-09-empty-food-movement", "B04-09-ordinary-food-use"}
 
 
 def sha256(path: Path) -> str:
@@ -151,7 +180,7 @@ def run(root: Path, mode: str, timeout: int) -> dict:
               "behavior_sha256": before["sha256"], "passed": False, "human_review": "not_reviewed"}
     log_file = evidence_dir / "run.log"
     try:
-        if mode.startswith(("server-", "generation-")) or mode == "mixin-failure":
+        if mode.startswith(("server-", "survival-server-", "generation-")) or mode == "mixin-failure":
             task = "runObfServer" if mode.endswith("-obf") else "runServer"
             eula = root / f"run/host-tests-{task}/eula.txt"
             if not eula.is_file() or "eula=true" not in eula.read_text(encoding="utf-8").splitlines():
@@ -173,7 +202,9 @@ def run(root: Path, mode: str, timeout: int) -> dict:
         else:
             if result["exit_code"] != 0:
                 raise ValueError(f"Gradle failed with exit {result['exit_code']}; see {log_file}")
-            required = HOST_IDS if mode.startswith("server-") else {"A01-client-startup"} if mode.startswith("client-") else None
+            required = HOST_IDS if mode.startswith("server-") else {"A01-client-startup"} if mode.startswith(("client-", "survival-client-")) else None
+            if mode.startswith("survival-server-"):
+                required = SURVIVAL_IDS
             if mode == "camp-obf":
                 required = {"C06-01-camp-roundtrip", "C06-02-camp-sticks"}
             if mode.startswith("generation-"):

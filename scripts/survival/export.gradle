@@ -1,0 +1,15 @@
+import groovy.json.JsonOutput
+
+// Resolve the same development classpath as the Gradle runs, without starting either process.
+// No mod, world, authentication or gameplay settings are exported.
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    ['runClient', 'runServer'].each { key ->
+        def task = project.tasks.named(key).get()
+        task.doFirst {
+            def out = new File(project.layout.buildDirectory.get().asFile, "early-launch-${key}.json")
+            out.text = JsonOutput.prettyPrint(JsonOutput.toJson([main: task.mainClass.get(), cp: task.classpath.asPath]))
+            throw new org.gradle.api.tasks.StopExecutionException("Export development classpath")
+        }
+    }
+}

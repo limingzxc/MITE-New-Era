@@ -2,6 +2,9 @@ package com.github.limingzxc.mitenewera.network;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.github.limingzxc.mitenewera.player.PlayerState;
+import com.github.limingzxc.mitenewera.player.metabolism.FoodStatsBridge;
+
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import io.netty.buffer.ByteBuf;
@@ -16,6 +19,13 @@ public final class PlayerStateSyncMessage implements IMessage {
     private long sequence;
 
     public PlayerStateSyncMessage() {}
+
+    public static PlayerStateSyncMessage snapshot(int entityId, int dimension, long generation, long sequence,
+        PlayerState state) {
+        NBTTagCompound payload = state.toNBT();
+        if (FoodStatsBridge.isEnabled()) payload.setBoolean(PlayerState.MOVEMENT_BRIDGE_KEY, true);
+        return new PlayerStateSyncMessage(entityId, dimension, generation, sequence, payload);
+    }
 
     public PlayerStateSyncMessage(int entityId, int dimension, NBTTagCompound state) {
         this(entityId, dimension, 0, 1, state);

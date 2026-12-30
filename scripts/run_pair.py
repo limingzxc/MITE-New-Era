@@ -120,7 +120,7 @@ def command(root: Path, pair: Path, config: dict, port: int, role: str, scenario
             raise ValueError(f"Missing Forge runtime file {name}")
     props = {**task["properties"], "file.encoding": "UTF-8", "mitenewera.enableHostTests": "true",
              "mitenewera.enableProgressionBridge": "true",
-             "mitenewera.pairScenario": scenario,
+             "mitenewera.trialFixtures": "true", "mitenewera.pairScenario": scenario,
              "mitenewera.enableFoodStatsBridge": "true" if scenario in (
                  "jump-sync", "energy-sync", "cold-water", "poison-sync", "copper-sync", "mining-sync",
                  "food-use", "seed-use", "stew-use", "placement-sync", "rowing-sync") else "false",

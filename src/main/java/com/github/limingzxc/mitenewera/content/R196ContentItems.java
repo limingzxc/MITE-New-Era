@@ -12,6 +12,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 
 import com.github.limingzxc.mitenewera.MiteNewEra;
+import com.github.limingzxc.mitenewera.content.ContentCatalog.Availability;
 import com.github.limingzxc.mitenewera.content.ContentCatalog.ItemDefinition;
 
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -21,6 +22,15 @@ public final class R196ContentItems {
 
     public static final String COPPER_INGOT = "copper_ingot";
     public static final String COPPER_NUGGET = "copper_nugget";
+    public static final String SILVER_NUGGET = "silver_nugget";
+    public static final String MITHRIL_NUGGET = "mithril_nugget";
+    public static final String ADAMANTIUM_NUGGET = "adamantium_nugget";
+    public static final String FLINT_FRAGMENT = "flint_fragment";
+    public static final String OBSIDIAN_FRAGMENT = "obsidian_fragment";
+    public static final String EMERALD_SHARD = "emerald_shard";
+    public static final String DIAMOND_SHARD = "diamond_shard";
+    public static final String QUARTZ_SHARD = "quartz_shard";
+
     private static Map<String, Item> registeredItems;
 
     private R196ContentItems() {}
@@ -135,6 +145,37 @@ public final class R196ContentItems {
             default:
                 throw new IllegalArgumentException("No imported material texture: " + name);
         }
+    }
+
+    /**
+     * The item-only gravel bundle does not activate unsourced equipment material profiles. Keep this explicit
+     * allowlist separate from the older copper catalog and require every selected item's sourced identity.
+     */
+    static Map<String, ItemDefinition> gravelRegistrationDefinitions(Map<String, ItemDefinition> candidates) {
+        if (candidates == null) throw new IllegalArgumentException("Gravel material definitions are required");
+        String[] names = { SILVER_NUGGET, MITHRIL_NUGGET, ADAMANTIUM_NUGGET, FLINT_FRAGMENT, OBSIDIAN_FRAGMENT,
+            EMERALD_SHARD, DIAMOND_SHARD, QUARTZ_SHARD };
+        String[] materials = { "silver", "mithril", "adamantium", "flint", "obsidian", "emerald", "diamond", "quartz" };
+        Map<String, ItemDefinition> selected = new LinkedHashMap<String, ItemDefinition>();
+        for (int index = 0; index < names.length; index++) {
+            String name = names[index];
+            ItemDefinition definition = candidates.get(name);
+            if (definition == null || definition.getEvidence()
+                .getAvailability() != Availability.ACTIVE || !("item:" + name).equals(definition.getId())) {
+                throw new IllegalArgumentException("Gravel material definition is absent or unavailable: " + name);
+            }
+            if (!Collections.singletonList("material:" + materials[index])
+                .equals(definition.getMaterialIds())
+                || definition.getFoodId() != null
+                || !definition.getKnownStackLimit()
+                    .isPresent()
+                || definition.getKnownStackLimit()
+                    .getAsInt() != 64) {
+                throw new IllegalArgumentException("Expected sourced ordinary stack64 gravel material: " + name);
+            }
+            selected.put(name, definition);
+        }
+        return Collections.unmodifiableMap(selected);
     }
 
     /** Pure preflight shared by registration and JUnit; no Item is created here. */

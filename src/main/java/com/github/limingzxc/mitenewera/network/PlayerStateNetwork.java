@@ -97,12 +97,8 @@ public final class PlayerStateNetwork {
             return false;
         }
         SnapshotPublisher stream = stream(connection);
-        PlayerStateSyncMessage message = new PlayerStateSyncMessage(
-            player.getEntityId(),
-            player.dimension,
-            stream.generation(),
-            stream.nextSequence(),
-            state.toNBT());
+        PlayerStateSyncMessage message = PlayerStateSyncMessage
+            .snapshot(player.getEntityId(), player.dimension, stream.generation(), stream.nextSequence(), state);
         channel().sendTo(message, player);
         PairSnapshots.sent(player, message);
         return true;

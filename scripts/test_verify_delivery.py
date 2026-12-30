@@ -114,10 +114,12 @@ class DeliveryVerificationTest(unittest.TestCase):
 
     def test_direct_gradle_host_gate_requires_the_same_checks_as_delivery_verifier(self):
         build = (Path(__file__).resolve().parents[1] / "build.gradle.kts").read_text(encoding="utf-8")
-        gate = re.search(r"check\(ids\.containsAll\(setOf\((.*?)\)\)\)", build, re.DOTALL)
+        gate = re.search(
+            r"val required = if \(!trialFixtures\) setOf\((.*?)\) else setOf\((.*?)\)\s+check\(ids.containsAll\(required\)\)",
+            build, re.DOTALL)
         self.assertIsNotNone(gate, "Direct Gradle host tasks must enforce required checks")
-        required = set(re.findall(r'"([^"\n]+)"', gate.group(1)))
-        self.assertSetEqual(verify_delivery.HOST_IDS, required)
+        for entries, expected in zip(gate.groups(), (verify_delivery.SURVIVAL_IDS, verify_delivery.HOST_IDS)):
+            self.assertSetEqual(set(re.findall(r'"([^"\n]+)"', entries)), expected)
 
     def test_unrelated_failure_and_stale_normal_report_do_not_pass_the_failure_drill(self):
         markers = "MixinMinecraftServer_A01RequiredFailureProbe mitenewera$missingRequiredTarget InvalidInjectionException"

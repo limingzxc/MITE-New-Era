@@ -16,12 +16,12 @@ import net.minecraft.world.storage.WorldInfo;
 
 import com.github.limingzxc.mitenewera.player.PlayerState;
 import com.github.limingzxc.mitenewera.player.PlayerStateModule;
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
 /** Real FoodStats entry-point fixture; it only passes when the server mixin is registered and enabled. */
-public final class FoodStatsBridgeHostCheck implements HostRuleCheck {
+public final class FoodStatsBridgeHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     @Override
     public String id() {

@@ -13,12 +13,12 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
 import com.github.limingzxc.mitenewera.player.progression.ProgressionBridge;
-import com.github.limingzxc.mitenewera.testing.HostRuleCheck;
 import com.github.limingzxc.mitenewera.testing.HostTestContext;
 import com.mojang.authlib.GameProfile;
 
 /** Exercises the real Forge-patched clonePlayer, including its property assignment and health-copy order. */
-public final class PlayerCloneHostCheck implements HostRuleCheck {
+public final class PlayerCloneHostCheck
+    implements com.github.limingzxc.mitenewera.testing.HostRuleTestRunner.AlternateRules {
 
     private static final String SENTINEL_KEY = "mitenewera.fixture.other_property";
 
@@ -121,7 +121,7 @@ public final class PlayerCloneHostCheck implements HostRuleCheck {
             clone.clonePlayer(original, false);
             PlayerState target = PlayerStateModule.get(clone);
             PlayerState expected = PlayerState.createNewPlayer();
-            expected.copyForClone(source, PlayerState.CloneKind.DEATH);
+            expected.copyForClone(source, PlayerState.CloneKind.DEATH, keepInventory);
             require(
                 target == initialTarget && target != source
                     && target.getOwner() == clone
@@ -134,11 +134,11 @@ public final class PlayerCloneHostCheck implements HostRuleCheck {
             require(sourceBefore.equals(source.toNBT()), "Death clone must leave the source authority unchanged");
             if (bridge) {
                 require(
-                    target.getRawXp() == 0 && clone.experienceTotal == 0
-                        && clone.experienceLevel == 0
+                    target.getRawXp() == (keepInventory ? 200 : 0) && clone.experienceTotal == target.getRawXp()
+                        && clone.experienceLevel == (keepInventory ? 5 : 0)
                         && clone.experience == 0.0f
-                        && clone.getMaxHealth() == 6,
-                    "Death clone must rebuild the raw-XP-zero projection even when keepInventory copied vanilla XP");
+                        && clone.getMaxHealth() == (keepInventory ? 8 : 6),
+                    "Death clone must project kept XP or the new life after settlement");
             } else {
                 require(
                     clone.experienceTotal == (keepInventory ? 200 : 0),
